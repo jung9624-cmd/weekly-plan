@@ -85,6 +85,7 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
 .brow .t{height:9px;background:var(--line);border-radius:5px;position:relative;overflow:hidden;margin:4px 0 2px}.brow.tot .t{height:13px}
 .brow .t i{position:absolute;inset:0 auto 0 0;background:var(--pri);border-radius:5px}.brow .t i.over{background:var(--ok)}
 .brow .sub{font-size:12px;color:var(--mute)}
+.brow .bh small.u{font-size:11px;font-weight:400;color:var(--mute);margin-left:3px}.brow.kid{padding:4px 0 4px 14px}.brow.kid .bh b{font-weight:500;font-size:14px}.brow.kid .bh em{font-size:14px}.brow.kid .t{height:6px}.brow.kid .t i{opacity:.75}
 .cums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:6px}.cum{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:600;color:var(--pri);margin:0}.cum input{padding:8px 10px;font-size:16px;text-align:right;border-color:var(--pri)}
 .brow textarea.wp{min-height:40px;margin-top:6px;padding:8px 10px;resize:none;overflow:hidden}.multi svg{display:block;height:auto}
 .wt{min-width:0;margin-bottom:16px}.wt td,.wt th{text-align:right;white-space:nowrap}.wt td:first-child{text-align:left}
@@ -123,6 +124,13 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
 .firow textarea{margin-top:8px;min-height:44px}
 .wpv{margin-top:6px;font-size:14px;white-space:pre-wrap}.wpv.none{color:var(--mute)}
 footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px 28px;line-height:1.7;user-select:none}
+.dl{padding:10px 14px;margin-bottom:12px;display:block}
+.dl .l1{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:16px}
+.dl .l1 .left{color:var(--pri)}.dl.late .l1 .left{color:var(--warn)}.dl .l1 .cnt{font-size:14px;color:var(--mute)}
+.dl .chips{margin-top:6px}.dl .allok{color:var(--ok);font-weight:700;font-size:14px;margin-top:4px}
+.link{background:none;border:0;color:var(--pri);text-decoration:underline;font:inherit;font-size:13px;padding:4px 0;cursor:pointer}
+.lrow{display:flex;justify-content:space-between;align-items:baseline}.lrow label{margin-bottom:6px}
+#save,#fiSave{flex:1 1 100%}
 </style>
 </head>
 <body>
@@ -147,8 +155,7 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     <select id="dept"></select>
     <div class="btns" id="pushBox" hidden><button class="btn" id="pushBtn">🔔 이 휴대폰으로 작성 알림 받기</button><span class="note" id="pushSt"></span></div>
     <div id="normIn">
-    <label for="plan">금주 계획</label>
-    <p class="hint" id="micHint" hidden style="font-size:13px;color:var(--mut,#667);margin:4px 0 8px">이 브라우저는 🎤 음성입력을 지원하지 않아요. 키보드의 마이크 버튼을 쓰세요(크롬 권장).</p>
+    <div class="lrow"><label for="plan">금주 계획</label><button class="link" id="loadPrev">지난주 내용 불러오기</button></div>
     <textarea id="plan" class="plan" placeholder="① 사업명 : 주요 추진내용&#10;② ..."></textarea>
     <label>일자별 계획</label>
     <div class="days" id="days"></div>
@@ -156,7 +163,6 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     <input id="by" placeholder="예: 홍길동 차장">
     <div class="btns">
       <button class="btn p" id="save">저장·제출</button>
-      <button class="btn" id="loadPrev">지난주 내용 불러오기</button>
       <button class="btn" id="autoNotice" hidden>강우량·저수율 자동 불러오기</button><button class="btn" id="autoWx" hidden>기상예보·하천 자동 불러오기</button>
     </div>
     <div class="meta" id="saved"></div>
@@ -164,8 +170,6 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     <div id="farmIn" hidden>
       <p class="note" id="fiNote"></p>
       <div id="fiRows"></div>
-      <label for="fi_memo">주요 실적(선택 · 표 아래 ○ 항목)</label>
-      <textarea id="fi_memo" placeholder="○농지규모화 매매계약 체결(○○○ 외 5건, 168,010천원)"></textarea>
       <label for="fi_by">작성자</label><input id="fi_by" placeholder="예: 홍길동 차장">
       <div class="btns"><button class="btn p" id="fiSave">실적·금주 계획 저장</button></div>
       <div class="meta" id="fiSaved"></div>
@@ -174,28 +178,16 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
 
   <section id="v-sum" hidden>
     <div class="btns" style="margin-top:0">
-      <button class="btn p" id="xlsx">엑셀 저장</button>
-      <button class="btn" id="pdf">PDF 저장</button>
-      <button class="btn" id="share">카톡·메일로 보내기</button>
-      <button class="btn w" id="nag">미작성 부서 독촉(카톡)</button>
+      <button class="btn p" id="share">📤 보내기·저장</button>
+      <button class="btn w" id="nag">🔔 미작성 독촉</button>
     </div>
-    <p class="note">[카톡·메일로 보내기]에서 엑셀·PDF를 고르면 파일이 만들어져 바로 첨부됩니다. 공유창에서 카카오톡(대화방 선택) 또는 메일 앱을 고르세요.</p>
     <div class="sheet"><table id="tbl"></table></div>
   </section>
 
   <section id="v-farm" hidden>
-    <div class="fchart">
-      <h3 id="fTitle">농지은행 사업비 실적율</h3>
-      <div class="kpi" id="fKpi"></div>
-      <div id="fChart"></div>
-      <div class="legend" id="fLegend"></div>
-    </div>
-    <div class="fsec"><h3>주간 추이(목표 대비 실적율)</h3><div class="scroll" id="fWeeks"></div></div>
-    <div class="fsec"><div class="wh"><h3>사업별 목표 대비 실적</h3></div>
-      <p class="note">막대 끝이 목표(100%)입니다. 입력·수정은 [부서 작성] 탭에서 <b>농지은행관리부(농지은행사업)</b>을 고르면 할 수 있습니다.</p>
-      <div class="multi" id="fMulti"></div>
-</div>
-<div id="fBars" hidden></div>
+    <h3 id="fTitle" style="margin:4px 0 2px">농지은행사업 추진현황</h3>
+    <p class="note" id="fSub"></p>
+    <div class="multi" id="fMulti"></div>
   </section>
 
   <section id="v-cfg" hidden>
@@ -226,8 +218,8 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
 
 <div id="print"></div>
 <div class="toast" id="toast" role="status"></div>
-<dialog id="sDlg"><h3>보낼 파일 선택</h3><p class="note">파일을 만든 뒤 공유창이 열립니다. 카카오톡이나 메일(Gmail·사내메일 앱)을 고르세요.</p>
-<div class="btns" style="flex-direction:column"><button class="btn p" data-k="x">엑셀(.xlsx)</button><button class="btn p" data-k="p">PDF</button><button class="btn" data-k="xp">엑셀 + PDF 함께</button><button class="btn" data-k="">닫기</button></div></dialog>
+<dialog id="sDlg"><h3>보내기·저장</h3><p class="note">보내기 → 카톡·메일 선택</p>
+<div class="btns" style="flex-direction:column"><button class="btn p" data-k="xp">엑셀 + PDF 보내기</button><button class="btn" data-k="p">PDF만 보내기</button><button class="btn" data-k="x">엑셀만 보내기</button><button class="btn" data-k="sxp">휴대폰에 저장(엑셀·PDF)</button><button class="btn" data-k="">닫기</button></div></dialog>
 <div id="stage" class="stage" aria-hidden="true"></div>
 <dialog id="dlg"><h3 id="dlgT"></h3><pre id="dlgB"></pre><div class="btns"><button class="btn p" id="dlgCopy">복사</button><button class="btn" id="dlgClose">닫기</button></div></dialog>
 
@@ -299,8 +291,9 @@ function renderHead(){
   const dl=deadline(state.week),now=new Date(),left=dl-now,miss=missing();
   const h=Math.floor(Math.abs(left)/36e5),mi=Math.floor(Math.abs(left)%36e5/6e4);
   $('dl').className='dl'+(left<0&&miss.length?' late':'');
-  $('dl').innerHTML=`<div><div class="note">작성 마감 ${dl.getMonth()+1}/${dl.getDate()}(금) 11:00</div><div class="big">${left>0?`${Math.floor(h/24)?Math.floor(h/24)+'일 ':''}${h%24}시간 ${mi}분 남음`:'마감 지남'}</div></div>
-  <div style="flex:1"><div class="note">제출 현황 ${units().length-miss.length}/${units().length}</div><div class="chips">${units().map(u=>`<span class="chip ${u.done?'yes':'no'}">${esc(one(u.name))} ${u.done?'완료':'미작성'}</span>`).join('')}</div></div>`;
+  const todo=units().filter(u=>!u.done);
+  $('dl').innerHTML=`<div class="l1"><span class="left">${left>0?`마감까지 ${Math.floor(h/24)?Math.floor(h/24)+'일 ':''}${h%24}시간 ${mi}분`:'마감 지남'}</span><span class="cnt">${dl.getMonth()+1}/${dl.getDate()}(금) 11시 · 제출 ${units().length-todo.length}/${units().length}</span></div>`+
+    (todo.length?`<div class="chips">${todo.map(u=>`<span class="chip no">${esc(one(u.name))}</span>`).join('')}</div>`:'<div class="allok">✓ 모두 제출 완료</div>');
 }
 function renderWrite(){
   const sel=$('dept'),cur=sel.value||LS.get('wp.myDept','');
@@ -443,36 +436,28 @@ function chartSVG(d,W=640,H=280,print=false){
   for(const k in m)g+=`<circle cx="${x(k)}" cy="${y(m[k])}" r="4" fill="${pri}"/><text x="${x(k)}" y="${y(m[k])-9}" text-anchor="middle" font-size="11" font-weight="700" fill="${print?'#000':pri}">${fmt1(m[k])}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 실적율 그래프" style="color:var(--ink)">${g}</svg>`;
 }
-function renderFarm(){
-  const d=state.farm||{},y=fyear(),A=ftotal(d,'a'),Bv=ftotal(d,'b'),r=rate(Bv,A),bench=num(d.bench);
-  $('fTitle').textContent=`${y}년 농지은행 사업비 실적율`;
-  $('fKpi').innerHTML=`<div><b style="color:${r>=100?'var(--ok)':'#0b4ea2'}">${fmt1(r)}%</b><span>목표 대비 실적율</span></div><div><b>${fmt0(Bv)||0}</b><span>누계 실적(백만원)</span></div><div><b>${fmt0(A)||'-'}</b><span>목표(백만원)</span></div><div><b>${A!=null&&Bv!=null?fmt0(Math.max(0,A-Bv)):'-'}</b><span>잔여(백만원)</span></div>`;
-  {const ws=fweeks(d).slice(-8).reverse();$('fWeeks').innerHTML=ws.length?`<table class="wt"><thead><tr><th>주차(월요일)</th><th>실적율</th><th>전주 대비</th></tr></thead><tbody>${ws.map(w=>`<tr><td>${esc(w.wk.slice(5).replace('-','.'))}주</td><td>${fmt1(w.r)}%</td><td>${w.chg==null?'-':(w.chg>=0?'+':'')+fmt1(w.chg)+'%p'}</td></tr>`).join('')}</tbody></table>`:'<p class="note">저장할 때마다 그 주의 실적율이 기록됩니다.</p>'}
-  {const w=Math.max(320,$('fChart').clientWidth||640);$('fChart').innerHTML=chartSVG(d,w,Math.round(Math.min(320,w*0.62)))}
-  $('fLegend').innerHTML=`<span><i style="border-color:#0b4ea2"></i>지사 ${y}년 월별 누계 실적율</span><span><i style="border-color:#1b7f4b;border-top-style:dashed"></i>목표(100%)</span>`;
+function renderFarm(){const d=state.farm||{},y=fyear(),A=ftotal(d,'a'),Bv=ftotal(d,'b');
+  $('fTitle').textContent=`${y}년 농지은행사업 추진현황`;
+  $('fSub').textContent=`${state.week.replace(/-/g,'.')} 기준 · 막대 끝 = 목표 · 파랑 미달, 초록 달성`;
   renderMulti(d);
-  $('fBars').innerHTML=[...F_MONEY,...F_AREA].map(it=>{const a=fval(d,it,'a'),b=fval(d,it,'b'),rr=rate(b,a);if(a==null&&b==null)return '';
-    return `<div class="bar"><span>${esc(it.n)}${it.note?` <small class="note">(${esc(it.note)})</small>`:''}</span><span class="t"><i class="${rr>=100?'over':''}" style="width:${Math.min(100,Math.max(0,rr||0))}%"></i></span><em>${fmt1(rr)}%</em></div>`}).join('')||'<p class="note">입력된 실적이 없습니다.</p>';
 }
 /* 주차별 실적율 */
 function fweeks(d){const b=num(d.bench),cur=rate(ftotal(d,'b'),ftotal(d,'a')),w=Object.assign({},d.weekRates||{});if(cur!=null&&w[state.week]==null)w[state.week]=Math.round(cur*10)/10;
   const ks=Object.keys(w).filter(k=>k<=state.week).sort();return ks.map((k,i)=>({wk:k,r:w[k],lv:b?w[k]/b*100:null,gap:b!=null?w[k]-b:null,chg:i?w[k]-w[ks[i-1]]:null}))}
 function farmText(){const d=state.farm;if(!fhas(d))return '';const A=ftotal(d,'a'),Bv=ftotal(d,'b'),bench=num(d.bench);
-  return `- 사업비 실적율 ${fmt1(rate(Bv,A))}%(목표 ${fmt0(A)}, 실적 ${fmt0(Bv)}백만원)`+(d.memo?.trim()?'\n'+d.memo.trim():'')+(()=>{const wk=fweekly(d),ks=[...F_MONEY,...F_AREA].filter(i=>wk[i.id]);return ks.length?'\n[금주 실적 계획]\n'+ks.map(i=>`- ${i.n}: ${wk[i.id]}`).join('\n'):'\n[금주 실적 계획] 없음'})()}
-function farmPrint(){const d=state.farm;if(!fhas(d))return '';const y=fyear();
-  const tr=(it,kid)=>{const a=fval(d,it,'a'),b=fval(d,it,'b');return `<tr><td>${kid?'&nbsp;&nbsp;- ':''}${esc(it.n)}</td><td class="num">${fmt0(a)}</td><td class="num">${fmt0(b)}</td><td class="num">${fmt1(rate(b,a))}</td><td class="num">${a!=null&&b!=null?fmt0(a-b):''}</td><td class="num">${fmt0(fval(d,it,'prev'))}</td><td>${esc(it.note||'')}</td></tr>`+(it.kids||[]).map(k=>tr(k,1)).join('')};
-  const A=ftotal(d,'a'),Bv=ftotal(d,'b');
-  return `<section class="pp pg2"><h2>농지은행사업 추진현황</h2><div style="display:flex;justify-content:space-between;font-weight:700"><span>${state.week.replace(/-/g,'. ')}.</span><span>(단위:백만원)</span></div>
-  <table><thead><tr><th>구분</th><th>목표(A)</th><th>${y}계약(B)</th><th>실적율</th><th>잔여(A-B)</th><th>${y-1}실적</th><th>비고</th></tr></thead><tbody>
-  <tr><td><b>사업비 계</b></td><td class="num"><b>${fmt0(A)}</b></td><td class="num"><b>${fmt0(Bv)}</b></td><td class="num"><b>${fmt1(rate(Bv,A))}</b></td><td class="num">${A!=null&&Bv!=null?fmt0(A-Bv):''}</td><td class="num">${fmt0(ftotal(d,'prev'))}</td><td></td></tr>
-  ${[...F_MONEY,...F_AREA].map(i=>tr(i)).join('')}</tbody></table>
-  <div style="white-space:pre-wrap;margin:6pt 0">${esc(d.memo||'')}</div>
-  </section><section class="pp pg2"><h2 style="font-size:20px">${y}년 농지은행 사업비 실적율 추이</h2><div style="width:70%;margin:auto">${chartSVG(d,640,260,true)}</div><div style="font-size:8pt">— 지사 ${y}년 월별 누계 실적율 &nbsp; - - 목표 100%</div>
-  </section><section class="pp pg2"><div style="width:80%;margin:auto">${barRowsSVG(d,1000,true).svg.replace('<svg ','<svg style="width:100%;height:auto" ')}</div>
-  <table style="width:60%;margin-top:6pt"><thead><tr><th>주차</th><th>실적율(%)</th><th>전주 대비(%p)</th></tr></thead><tbody>${fweeks(d).slice(-8).map(w=>`<tr><td>${w.wk.slice(5).replace('-','.')}주</td><td class="num">${fmt1(w.r)}</td><td class="num">${w.chg==null?'-':fmt1(w.chg)}</td></tr>`).join('')}</tbody></table></section>`}
+  return `- 사업비 실적율 ${fmt1(rate(Bv,A))}%(목표 ${fmt0(A)}, 실적 ${fmt0(Bv)}백만원)`+(()=>{const wk=fweekly(d),ks=[...F_MONEY,...F_AREA].filter(i=>wk[i.id]);return ks.length?'\n[금주 실적 계획]\n'+ks.map(i=>`- ${i.n}: ${wk[i.id]}`).join('\n'):'\n[금주 실적 계획] 없음'})()}
+function farmPrint(){const d=state.farm;if(!fhas(d))return '';
+  return `<section class="pp pg2">${barRowsSVG(d,1100,true).svg.replace('<svg ','<svg style="width:100%;height:auto;display:block" ')}</section>`}
 
 /* ---------- 사업별 한 컷(소형 그래프 묶음) ---------- */
 const F_TOP=[...F_MONEY,...F_AREA];
+const fUnit=it=>F_AREA.includes(it)?'ha':'백만원';
+const fName=it=>it.n.replace(/\(면적,ha\)/,'(면적)').replace(/\(ha\)/,'').replace(/\s+/g,it.kids||F_TOP.includes(it)?' ':'').trim();
+/* 막대 행: 사업비 계 + 사업 + 하위항목(엑셀 원본 순서, 16행) */
+function farmRows(d){const out=[{id:'_t',n:'사업비 계',unit:'백만원',a:ftotal(d,'a'),b:ftotal(d,'b'),tot:1}];
+  for(const it of F_TOP){out.push({id:it.id,n:fName(it),unit:fUnit(it),note:it.note,a:fval(d,it,'a'),b:fval(d,it,'b')});
+    for(const k of it.kids||[])out.push({id:k.id,n:fName(k),unit:fUnit(it),a:fval(d,k,'a'),b:fval(d,k,'b'),kid:1})}
+  return out.map(c=>{if(c.b==null&&c.a!=null)c.b=0;return Object.assign(c,{r:rate(c.b,c.a)})})}
 function itemMonths(d,it){const m={},src=d.itemMonths?.[it.id]||{};for(let i=1;i<=12;i++){const v=num(src[i]);if(v!=null)m[i]=v}
   const now=new Date();if(fyear()===now.getFullYear()&&m[now.getMonth()+1]==null){const r=rate(fval(d,it,'b'),fval(d,it,'a'));if(r!=null)m[now.getMonth()+1]=r}return m}
 function cards(d){const tot={id:'_t',n:'사업비 계',r:rate(ftotal(d,'b'),ftotal(d,'a')),bench:num(d.bench),m:fmonths(d),a:ftotal(d,'a'),b:ftotal(d,'b'),unit:'백만원'};
@@ -481,31 +466,31 @@ function cards(d){const tot={id:'_t',n:'사업비 계',r:rate(ftotal(d,'b'),ftot
 function wrapT(t,n,max){const out=[];for(const para of String(t).split('\n')){let p=para;while(p.length>n&&out.length<max){out.push(p.slice(0,n));p=p.slice(n)}if(out.length<max)out.push(p)}
   if(out.length>max)out.length=max;const all=String(t).replace(/\n/g,'').length,shown=out.join('').length;if(shown<all)out[out.length-1]=out[out.length-1].slice(0,-1)+'…';return out}
 function barRowsSVG(d,W,print){
-  const cs=cards(d),wk=fweekly(d),pri='#0b4ea2',ok='#1b7f4b',ink='#101418',mute='#6b7682',track='#e6ebf0';
-  const pad=20,head=84,NW=210,BX=pad+NW,BW=300,PX=BX+BW+80,PW=W-PX-pad,cpl=Math.floor(PW/12.3),rh=44;
-  const rowsH=cs.map((c,i)=>i===0?50:Math.max(rh,12+16*Math.min(3,wrapT(wk[c.id]||'없음',cpl,3).length)+8));
-  const H=head+rowsH.reduce((a,b)=>a+b,0)+40;
-  let g=`<rect width="${W}" height="${H}" fill="#fff"/><text x="${pad}" y="36" font-size="24" font-weight="700" fill="${ink}">${fyear()}년 농지은행 사업별 목표 대비 실적</text><text x="${pad}" y="58" font-size="13" fill="${mute}">${state.week.replace(/-/g,'.')} 기준 · 막대 끝 = 목표(100%) · 단위 백만원(면적 ha)</text>`;
-  g+=`<text x="${PX}" y="78" font-size="13" font-weight="700" fill="${ink}">금주 실적 계획(${md(parse(state.week))}~${md(add(parse(state.week),4))})</text><line x1="${pad}" x2="${W-pad}" y1="84" y2="84" stroke="#c9d1da"/>`;
+  const cs=farmRows(d),wk=fweekly(d),pri='#0b4ea2',ok='#1b7f4b',ink='#101418',mute='#6b7682',track='#e6ebf0';
+  const pad=24,head=96,NW=250,BX=pad+NW,BW=320,PX=BX+BW+185,PW=W-PX-pad,cpl=Math.floor(PW/12.6);
+  const rowsH=cs.map(c=>c.tot?50:c.kid?28:Math.max(38,14+16*wrapT(wk[c.id]||'없음',cpl,2).length));
+  const memo=[];
+  const H=head+rowsH.reduce((a,b)=>a+b,0)+24+memo.length*18+20;
+  let g=`<rect width="${W}" height="${H}" fill="#fff"/><text x="${pad}" y="38" font-size="26" font-weight="700" fill="${ink}">${fyear()}년 농지은행사업 추진현황</text><text x="${pad}" y="62" font-size="13" fill="${mute}">${state.week.replace(/-/g,'.')} 기준 · 막대 끝 = 목표(100%) · 파랑 = 목표 미달, 초록 = 목표 달성(100% 이상) · 실적율 = 계약실적 ÷ 목표 × 100</text>`;
+  g+=`<text x="${BX}" y="88" font-size="12.5" font-weight="700" fill="${mute}">목표 대비 실적</text><text x="${BX+BW+12}" y="88" font-size="12.5" font-weight="700" fill="${mute}">실적 / 목표</text><text x="${PX}" y="88" font-size="12.5" font-weight="700" fill="${ink}">금주 실적 계획(${md(parse(state.week))}~${md(add(parse(state.week),4))})</text><line x1="${pad}" x2="${W-pad}" y1="${head-2}" y2="${head-2}" stroke="#c9d1da"/>`;
   let y=head;
-  cs.forEach((c,i)=>{const big=i===0,r=c.r,f=Math.max(0,Math.min(100,r||0))/100,col=r>=100?ok:pri,bh=big?14:10,cy=y+(big?22:20);
-    g+=`<text x="${pad}" y="${cy}" font-size="${big?15:13.5}" font-weight="700" fill="${ink}">${esc(c.n)}${c.note?`<tspan font-weight="400" fill="${mute}" font-size="11"> (${esc(c.note)})</tspan>`:''}</text>`;
-    g+=`<text x="${pad}" y="${cy+15}" font-size="11" fill="${mute}">${fmt0(c.b)||0} / ${fmt0(c.a)||'-'}${c.unit==='ha'?'ha':''}${c.a!=null&&c.b!=null?(c.a>c.b?` · 잔여 ${fmt0(c.a-c.b)}`:` · 초과 ${fmt0(c.b-c.a)}`):''}</text>`;
-    g+=`<rect x="${BX}" y="${cy-bh+2}" width="${BW}" height="${bh}" rx="${bh/2}" fill="${track}"/>`;
-    if(f>0)g+=`<rect x="${BX}" y="${cy-bh+2}" width="${Math.max(bh,BW*f)}" height="${bh}" rx="${bh/2}" fill="${col}"/>`;
-    g+=`<text x="${BX+BW+8}" y="${cy+1}" font-size="${big?16:14}" font-weight="700" fill="${col}">${fmt1(r)}%</text>`;
-    if(!big){const t=wk[c.id];wrapT(t||'없음',cpl,3).forEach((l,k)=>g+=`<text x="${PX}" y="${cy+k*16}" font-size="12.5" fill="${t?ink:'#9aa3ad'}">${esc(l)}</text>`)}
-    y+=rowsH[i];g+=`<line x1="${pad}" x2="${W-pad}" y1="${y-4}" y2="${y-4}" stroke="#eef1f4"/>`});
-  g+=`<text x="${pad}" y="${H-14}" font-size="11" fill="${mute}">실적율 = 계약실적 ÷ 목표 × 100 · 100% 이상 초록</text>`;
+  cs.forEach((c,i)=>{const r=c.r,f=Math.max(0,Math.min(100,r||0))/100,col=r>=100?ok:pri,bh=c.tot?14:c.kid?7:10,cy=y+(c.tot?30:c.kid?18:23),fs=c.tot?16:c.kid?12.5:14;
+    g+=`<text x="${pad+(c.kid?16:0)}" y="${cy}" font-size="${fs}" font-weight="${c.kid?400:700}" fill="${ink}">${c.kid?'- ':''}${esc(c.n)}<tspan font-size="10.5" font-weight="400" fill="${mute}"> (${c.unit})</tspan>${c.note?`<tspan font-size="10.5" font-weight="400" fill="${mute}"> ${esc(c.note)}</tspan>`:''}</text>`;
+    g+=`<rect x="${BX}" y="${cy-bh+1}" width="${BW}" height="${bh}" rx="${bh/2}" fill="${track}"/>`;
+    if(f>0)g+=`<rect x="${BX}" y="${cy-bh+1}" width="${Math.max(bh,BW*f)}" height="${bh}" rx="${bh/2}" fill="${col}" opacity="${c.kid?0.75:1}"/>`;
+    g+=`<text x="${BX+BW+12}" y="${cy}" font-size="${fs}" font-weight="700" fill="${col}">${fmt1(r)}%</text><text x="${BX+BW+70}" y="${cy}" font-size="11.5" fill="${mute}">${fmt0(c.b)||0} / ${fmt0(c.a)||'-'}</text>`;
+    if(!c.tot&&!c.kid){const t=wk[c.id];wrapT(t||'없음',cpl,2).forEach((l,k)=>g+=`<text x="${PX}" y="${cy+k*16}" font-size="12.5" fill="${t?ink:'#9aa3ad'}">${esc(l)}</text>`)}
+    y+=rowsH[i];if(!c.kid||cs[i+1]&&!cs[i+1].kid)g+=`<line x1="${pad}" x2="${W-pad}" y1="${y-4}" y2="${y-4}" stroke="${c.tot?'#c9d1da':'#eef1f4'}"/>`});
+  y+=14;memo.forEach(l=>{g+=`<text x="${pad}" y="${y}" font-size="12.5" fill="${ink}">${esc(l)}</text>`;y+=18});
   return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Malgun Gothic','Noto Sans KR',sans-serif">${g}</svg>`,W,H}}
 function multiSVG(d,a,b,c,print){return barRowsSVG(d,1000,print)}
-function renderMulti(d){const cs=cards(d),wk=fweekly(d),el=$('fMulti');
-  if(!cs.length){el.innerHTML='<p class="note">아직 입력된 목표·실적이 없습니다. [부서 작성]에서 농지은행관리부(농지은행사업)을 골라 입력하세요.</p>';return}
-  el.innerHTML=cs.map((c,i)=>{const r=c.r,f=Math.max(0,Math.min(100,r||0)),t=wk[c.id];
-    return `<div class="brow${i?'':' tot'}" data-row="${c.id}"><div class="bh"><b>${esc(c.n)}${c.note?` <small class="note">(${esc(c.note)})</small>`:''}</b><em class="${r>=100?'ok':''}">${fmt1(r)}%</em></div>
+function renderMulti(d){const cs=farmRows(d),wk=fweekly(d),el=$('fMulti');
+  if(!cs.some(c=>c.a!=null||c.b!=null)){el.innerHTML='<p class="note">아직 입력된 목표·실적이 없습니다. [부서 작성]에서 농지은행관리부(농지은행사업)을 골라 입력하세요.</p>';return}
+  el.innerHTML=cs.map(c=>{const r=c.r,f=Math.max(0,Math.min(100,r||0)),t=wk[c.id],u=c.unit==='ha'?'ha':'';
+    return `<div class="brow${c.tot?' tot':''}${c.kid?' kid':''}"><div class="bh"><b>${c.kid?'- ':''}${esc(c.n)}<small class="u">(${c.unit})</small>${c.note?` <small class="note">${esc(c.note)}</small>`:''}</b><em class="${r>=100?'ok':''}">${fmt1(r)}%</em></div>
     <div class="t"><i class="${r>=100?'over':''}" style="width:${f}%"></i></div>
-    <div class="sub">${fmt0(c.b)||0} / ${fmt0(c.a)||'-'}${c.unit==='ha'?'ha':''}${c.a!=null&&c.b!=null?(c.a>c.b?` · 잔여 ${fmt0(c.a-c.b)}`:` · 초과 ${fmt0(c.b-c.a)}`):''}</div>
-    ${i?`<div class="wpv${t?'':' none'}">금주 계획: ${esc(t||'없음')}</div>`:''}</div>`}).join('')}
+    <div class="sub">실적 ${fmt0(c.b)||0}${u} / 목표 ${fmt0(c.a)||'-'}${u}${c.a!=null&&c.b!=null?(c.a>c.b?` · 잔여 ${fmt0(c.a-c.b)}`:` · 초과 ${fmt0(c.b-c.a)}`):''}</div>
+    ${!c.tot&&!c.kid?`<div class="wpv${t?'':' none'}">금주 계획: ${esc(t||'없음')}</div>`:''}</div>`}).join('')}
 /* 누계 실적 입력 즉시 실적율·막대 갱신 */
 function cumData(){const d=JSON.parse(JSON.stringify(state.farm||{}));d.vals=d.vals||{};
   document.querySelectorAll('#fMulti .cum input').forEach(x=>{const id=x.dataset.id,v=x.value.trim();d.vals[id]=d.vals[id]||{};if(v)d.vals[id].b=v;else delete d.vals[id].b});return d}
@@ -533,7 +518,7 @@ function farmSheet(X){
   let r=5;rows+=line(r++,'사업비 계',null,1);
   for(const it of F_MONEY){rows+=line(r++,it.n,it);for(const k of it.kids||[])rows+=line(r++,k.n.trim(),k,0,1)}
   for(const it of F_AREA)rows+=line(r++,it.n,it);
-  const memoRow=r+1;if((d.memo||'').trim()){rows+=R(memoRow,Math.min(409,18*d.memo.trim().split('\n').length+6),C(memoRow,0,d.memo.trim(),5)+[1,2,3,4,5,6].map(c=>C(memoRow,c,'',5)).join(''));r=memoRow+1}
+  const memoRow=r+1;if(0){rows+=R(memoRow,Math.min(409,18*d.memo.trim().split('\n').length+6),C(memoRow,0,d.memo.trim(),5)+[1,2,3,4,5,6].map(c=>C(memoRow,c,'',5)).join(''));r=memoRow+1}
   const wp=fweekly(d);r++;rows+=R(r,22,C(r,0,`금주 실적 계획(${md(parse(state.week))}~${md(add(parse(state.week),4))})`,3)+C(r,1,'계  획',3)+[2,3,4,5,6].map(c=>C(r,c,'',3)).join(''));merges0.push(`B${r}:G${r}`);
   for(const it of [...F_MONEY,...F_AREA]){r++;const t=wp[it.id]||'없음';rows+=R(r,Math.max(20,18*String(t).split('\n').length+4),C(r,0,it.n,13)+C(r,1,t,5)+[2,3,4,5,6].map(c=>C(r,c,'',5)).join(''));merges0.push(`B${r}:G${r}`)}
   const mh=r+2,m=fmonths(d),bench=null,bm={};
@@ -541,7 +526,7 @@ function farmSheet(X){
   for(let i=1;i<=12;i++)rows+=R(mh+i,null,C(mh+i,0,i+'월',13)+C(mh+i,1,m[i]??null,8,1));
   const ws=fweeks(d);let wr=mh+14;rows+=R(wr,22,['주차(월요일)','실적율(%)','전주 대비(%p)'].map((v,c)=>C(wr,c,v,3)).join(''));
   for(const w of ws){wr++;rows+=R(wr,null,C(wr,0,w.wk,13)+C(wr,1,w.r,8,1)+C(wr,2,w.chg,8,1))}
-  const merges=['A1:G1','A3:A4','C3:D3','F3:F4','G3:G4',...merges0];if((d.memo||'').trim())merges.push(`A${memoRow}:G${memoRow}`);
+  const merges=['A1:G1','A3:A4','C3:D3','F3:F4','G3:G4',...merges0];
   const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" zoomScale="85"/></sheetViews><sheetFormatPr defaultRowHeight="16.5"/><cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="6" width="14" customWidth="1"/><col min="7" max="7" width="12" customWidth="1"/></cols><sheetData>${rows}</sheetData><mergeCells count="${merges.length}">${merges.map(x=>`<mergeCell ref="${x}"/>`).join('')}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><drawing r:id="rId1"/></worksheet>`;
   const SN="'농지은행'",ref=(c)=>`${SN}!$${c}$${mh+1}:$${c}$${mh+12}`;
   const cat=`<c:cat><c:strRef><c:f>${ref('A')}</c:f><c:strCache><c:ptCount val="12"/>${[...Array(12)].map((_,i)=>`<c:pt idx="${i}"><c:v>${i+1}월</c:v></c:pt>`).join('')}</c:strCache></c:strRef></c:cat>`;
@@ -585,7 +570,6 @@ $('save').addEventListener('click',async()=>{
 $('loadPrev').addEventListener('click',async()=>{
   try{const p=await store().load(ymd(add(parse(state.week),-7)));const e=p?.[$('dept').value];if(!filled(e))return toast('지난주 작성 내용이 없습니다.');
   $('plan').value=e.plan||'';toast('지난주 "금주 계획"을 불러왔습니다. 일자별 계획은 새로 입력하세요.')}catch(err){toast('불러오기 실패: '+err.message)}});
-$('xlsx').addEventListener('click',()=>{if(window!==top)return toast('미리보기 화면에서는 파일 저장이 막혀 있습니다. 배포한 앱에서 동작합니다.');try{download(buildXlsx(),fname());toast('엑셀 파일을 만들었습니다.')}catch(e){toast('이 화면에서는 저장이 막혀 있습니다. 배포된 앱에서 사용하세요.')}});
 function printHTML(){const L=dayLabels(state.week),m=parse(state.week);
   return `<section class="pp"><h2>${esc(cfg.title)}</h2><div style="font-weight:700;margin-bottom:4pt">${m.getFullYear()}. ${m.getMonth()+1}. ${m.getDate()}.</div><table><colgroup><col style="width:7%"><col style="width:28%">${L.map(()=>'<col style="width:13%">').join('')}</colgroup><thead><tr><th>구분</th><th>금주 계획</th>${L.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${cfg.rows.map(r=>{const e=state.data[r.id]||{};return `<tr><td class="h">${esc(r.name)}</td><td>${esc(e.plan)}</td>${[0,1,2,3,4].map(i=>`<td>${esc((e.days||[])[i])}</td>`).join('')}</tr>`}).join('')}</tbody></table></section>${farmPrint()}`}
 /* PDF 파일 직접 생성(html2canvas + jsPDF, vendor 폴더) */
@@ -603,13 +587,12 @@ async function makePDF(){
   st.innerHTML='';return pdf.output('blob')}
 const pdfName=()=>fname().replace(/\.xlsx$/,'.pdf');
 const XLSX_T='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-$('pdf').addEventListener('click',async()=>{if(window!==top)return toast('미리보기 화면에서는 파일 저장이 막혀 있습니다. 배포한 앱에서 동작합니다.');
-  const b=$('pdf');b.disabled=true;b.textContent='PDF 만드는 중…';try{download(await makePDF(),pdfName());toast('PDF 파일을 만들었습니다.')}catch(e){toast('PDF 실패: '+e.message)}finally{b.disabled=false;b.textContent='PDF 저장'}});
 $('share').addEventListener('click',()=>$('sDlg').showModal?.());
 $('sDlg').addEventListener('click',async e=>{const k=e.target.dataset?.k;if(k===undefined)return;$('sDlg').close();if(!k)return;
   const text=asText(),files=[];toast('파일 만드는 중…');
   try{if(k.includes('x'))files.push(new File([buildXlsx()],fname(),{type:XLSX_T}));
     if(k.includes('p'))files.push(new File([await makePDF()],pdfName(),{type:'application/pdf'}));
+    if(k[0]==='s'){if(window!==top)return toast('미리보기 화면에서는 저장이 막혀 있습니다.');files.forEach(f=>download(f,f.name));return toast('파일을 저장했습니다.')}
     if(navigator.canShare?.({files}))await navigator.share({files,title:cfg.title,text:text.slice(0,1000)});
     else if(window===top){files.forEach(f=>download(f,f.name));showText('이 기기는 파일 공유를 지원하지 않아 파일을 저장했습니다. 아래 내용은 메일 본문으로 쓰세요.',text)}
     else toast('미리보기 화면에서는 파일 보내기가 막혀 있습니다. 배포한 앱에서 동작합니다.')}
@@ -643,15 +626,15 @@ function fiData(){const d=JSON.parse(JSON.stringify(state.farm||{}));d.vals=d.va
 function fiRates(){const d=fiData();const set=(id,r)=>{const e=$('fir_'+id);if(e){e.textContent=fmt1(r)+'%';e.className=r>=100?'ok':''}};
   set('_t',rate(ftotal(d,'b'),ftotal(d,'a')));F_TOP.forEach(it=>set(it.id,rate(fval(d,it,'b'),fval(d,it,'a'))))}
 function renderFarmIn(){const d=state.farm||{},y=fyear(),wk=fweekly(d);
-  $('fiNote').innerHTML=`<b>${y}년</b> 목표와 <b>금주까지 누계 실적</b>을 넣으세요(단위 백만원, 면적 항목은 ha). 사업별 금주 계획을 비워 두면 "없음"으로 나갑니다.`;
+  $('fiNote').innerHTML=`${y}년 목표 · 금주까지 누계 실적 · 금주 계획(비우면 "없음")`;
   const pair=it=>`<div class="fig"><label>목표<input id="fi_a_${it.id}" inputmode="decimal" value="${esc(d.vals?.[it.id]?.a??'')}"></label><label>누계 실적<input id="fi_b_${it.id}" inputmode="decimal" value="${esc(d.vals?.[it.id]?.b??'')}"></label></div>`;
   $('fiRows').innerHTML=`<div class="firow tot"><div class="fih"><b>사업비 계</b><em id="fir__t"></em></div></div>`+F_TOP.map(it=>`<div class="firow"><div class="fih"><b>${esc(it.n)}${it.note?` <small class="note">(${esc(it.note)})</small>`:''}</b><em id="fir_${it.id}"></em></div>
     ${it.kids?it.kids.map(k=>`<div class="fik"><span>${esc(k.n.replace(/\s+/g,''))}</span>${pair(k)}</div>`).join(''):`<div class="fik">${pair(it)}</div>`}
     <textarea id="fi_w_${it.id}" rows="1" placeholder="금주 계획 (없으면 비워 두세요)" aria-label="${esc(it.n)} 금주 계획">${esc(wk[it.id]||'')}</textarea></div>`).join('');
-  $('fi_memo').value=d.memo||'';$('fi_by').value=d.by||LS.get('wp.by','');
+  $('fi_by').value=d.by||LS.get('wp.by','');
   $('fiSaved').textContent=wk&&d.weekly?.[state.week]?`이번 주 저장됨 · 마지막 저장 ${d.at?new Date(d.at).toLocaleString('ko-KR'):''} ${d.by||''}`:'이번 주는 아직 저장하지 않았습니다.';
   $('fiRows').querySelectorAll('input').forEach(x=>x.addEventListener('input',fiRates));fiRates()}
-$('fiSave').addEventListener('click',async()=>{const d=fiData();d.memo=$('fi_memo').value;d.by=$('fi_by').value.trim();d.at=Date.now();LS.set('wp.by',d.by);
+$('fiSave').addEventListener('click',async()=>{const d=fiData();d.by=$('fi_by').value.trim();d.at=Date.now();LS.set('wp.by',d.by);
   d.weekly=Object.assign({},d.weekly||{});const wk={};F_TOP.forEach(it=>{const v=$('fi_w_'+it.id)?.value.trim();if(v)wk[it.id]=v});d.weekly[state.week]=wk;
   const now=new Date(),r0=rate(ftotal(d,'b'),ftotal(d,'a'));d.months=Object.assign({},d.months||{});d.weekRates=Object.assign({},d.weekRates||{});d.itemMonths=Object.assign({},d.itemMonths||{});
   if(r0!=null){d.weekRates[state.week]=Math.round(r0*10)/10;if(fyear()===now.getFullYear())d.months[now.getMonth()+1]=String(Math.round(r0*10)/10)}
@@ -713,7 +696,7 @@ $('rivFind').addEventListener('click',async()=>{const key=$('hrfcoKey').value.tr
 /* ---------- 앱 푸시 알림(Firebase) : 목 14시 작성 안내, 금 9시 미작성 독촉 ---------- */
 function pushUI(){const ok=!!(cfg.api&&cfg.push&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&window===top);
   $('pushBox').hidden=!(cfg.api&&cfg.push);if(!cfg.api||!cfg.push)return;
-  const on=LS.get('wp.pushDept','')===$('dept').value&&Notification?.permission==='granted';
+  const on=!!LS.get('wp.pushDept','')&&window.Notification&&Notification.permission==='granted';if(on){$('pushBox').hidden=true;return}
   $('pushBtn').hidden=!ok||on;$('pushSt').textContent=!ok?(/iPhone|iPad/.test(navigator.userAgent)?'아이폰은 Safari 공유 → 홈 화면에 추가 후 그 앱에서 알림을 켜세요.':'이 브라우저는 알림을 지원하지 않습니다(크롬 권장).'):on?'🔔 알림 받는 중(목 14시 작성 안내, 금 9시 미작성 독촉)':''}
 $('pushBtn').addEventListener('click',async()=>{const b=$('pushBtn');b.disabled=true;
   try{if(await Notification.requestPermission()!=='granted')throw new Error('알림 권한이 거부되었습니다. 브라우저 설정에서 허용해 주세요.');
@@ -772,7 +755,7 @@ document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#v-
     b.addEventListener('click',()=>start(t,b));w.appendChild(b);
   }
   function scan(root){(root.querySelectorAll?root:document).querySelectorAll('textarea').forEach(add)}
-  if(!SR){window.addEventListener('load',()=>{const h=document.getElementById('micHint');if(h)h.hidden=false});return}
+  if(!SR)return
   scan(document);
   new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.tagName==='TEXTAREA')add(n);else if(n.querySelector&&n.querySelector('textarea'))scan(n)}}).observe(document.body,{childList:true,subtree:true});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
