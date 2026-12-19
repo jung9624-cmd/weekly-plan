@@ -273,7 +273,11 @@ const START_WEEK='2027-01-04'; // 주간업무계획 시작 주(사용자 결정
 function targetMonday(now=new Date()){const w=now.getDay();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());return w===1?d:add(d,((8-w)%7)||7)}
 const md=d=>`${d.getMonth()+1}.${d.getDate()}`;
 const dayLabels=wk=>DOW.map((n,i)=>`${md(add(parse(wk),i))}(${n})`);
-function deadline(wk){const d=add(parse(wk),-3);d.setHours(11,0,0,0);return d}
+/* 마감: 대상 주 전 금요일 11:00, 공휴일이면 그 전 평일로 당김(2027 공휴일 내장 + 서버 '공휴일' 시트) */
+const HOLI_BUILTIN=['2027-01-01','2027-02-06','2027-02-07','2027-02-08','2027-02-09','2027-03-01','2027-05-01','2027-05-03','2027-05-05','2027-05-13','2027-06-06','2027-07-17','2027-07-19','2027-08-15','2027-08-16','2027-09-14','2027-09-15','2027-09-16','2027-10-03','2027-10-04','2027-10-09','2027-10-11','2027-12-25','2027-12-27'];
+function isOff(d){const h=new Set([...HOLI_BUILTIN,...(cfg.holidays||[])]);return d.getDay()===0||d.getDay()===6||h.has(ymd(d))}
+function deadline(wk){let d=add(parse(wk),-3);while(isOff(d))d=add(d,-1);d.setHours(11,0,0,0);return d}
+const dlText=d=>`${d.getMonth()+1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]}) 11:00까지`;
 
 /* ---------- 저장소 ---------- */
 const local={
@@ -306,7 +310,7 @@ function renderHead(){
   const h=Math.floor(Math.abs(left)/36e5),mi=Math.floor(Math.abs(left)%36e5/6e4);
   $('dl').className='dl'+(left<0&&miss.length?' late':'');
   const todo=units().filter(u=>!u.done);
-  $('dl').innerHTML=`<div class="l1"><span class="left">${left>0?`마감까지 ${Math.floor(h/24)?Math.floor(h/24)+'일 ':''}${h%24}시간 ${mi}분`:'마감 지남'}</span><span class="cnt">${dl.getMonth()+1}/${dl.getDate()}(금) 11시 · 제출 ${units().length-todo.length}/${units().length}</span></div>`+
+  $('dl').innerHTML=`<div class="l1"><span class="left">${left>0?`마감까지 ${Math.floor(h/24)?Math.floor(h/24)+'일 ':''}${h%24}시간 ${mi}분`:'마감 지남'}</span><span class="cnt">${dlText(dl)} · 제출 ${units().length-todo.length}/${units().length}</span></div>`+
     (todo.length?`<div class="chips">${todo.map(u=>`<span class="chip no">${esc(one(u.name))}</span>`).join('')}</div>`:'<div class="allok">✓ 모두 제출 완료</div>');
 }
 function renderWrite(){
@@ -358,7 +362,7 @@ function asText(){
 }
 function nagText(){
   const dl=deadline(state.week),miss=missing();
-  return `[주간업무계획 작성 요청]\n${md(parse(state.week))}주 계획 마감: ${dl.getMonth()+1}/${dl.getDate()}(금) 11:00\n미작성 부서: ${miss.map(r=>one(r.name)).join(', ')||'없음'}\n앱에서 작성 부탁드립니다.${location.protocol.startsWith('http')&&!/claude/.test(location.host)?'\n'+location.href.split('#')[0]:''}`;
+  return `[주간업무계획 작성 요청]\n마감: ${dlText(dl)}\n미작성 부서: ${miss.map(r=>one(r.name)).join(', ')||'없음'}\n앱에서 작성 부탁드립니다.${location.protocol.startsWith('http')&&!/claude/.test(location.host)?'\n'+location.href.split('#')[0]:''}`;
 }
 function showText(t,body){$('dlgT').textContent=t;$('dlgB').textContent=body;$('dlg').showModal?.()}
 
@@ -742,7 +746,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(lo
 (async()=>{if(!cfg.api){loadWeek();return}
   const wk=state.week,y=fyear();state.data=LS.get('wp.c.wk.'+wk,{});state.farm=LS.get('wp.c.farm.'+y,{});render();
   const [c,d,f]=await Promise.allSettled([remote.config(),remote.load(wk),farmStore.load(y)]);
-  if(c.status==='fulfilled'){const v=c.value;cfg.rows=v.rows;cfg.push=v.push||null;if(v.title)cfg.title=v.title;LS.set('wp.cfg',cfg)}else toast('서버 연결 실패, 마지막 자료로 표시합니다.');
+  if(c.status==='fulfilled'){const v=c.value;cfg.rows=v.rows;if(v.holidays)cfg.holidays=v.holidays;cfg.push=v.push||null;if(v.title)cfg.title=v.title;LS.set('wp.cfg',cfg)}else toast('서버 연결 실패, 마지막 자료로 표시합니다.');
   if(state.week!==wk)return;
   if(d.status==='fulfilled'){state.data=d.value||{};LS.set('wp.c.wk.'+wk,state.data)}
   if(f.status==='fulfilled'){state.farm=f.value||{};LS.set('wp.c.farm.'+y,state.farm)}
