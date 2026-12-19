@@ -220,6 +220,9 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     <div id="rowsCfg"></div>
     <div class="btns"><button class="btn" id="addRow">행 추가</button><button class="btn p" id="saveCfg">설정 저장</button></div>
     <p class="note">체험 모드에서만 행 구성을 바꿀 수 있습니다. 서버 연결 시에는 구글 시트의 '설정' 탭이 기준입니다.</p>
+  <label style="margin-top:22px">시험 자료 정리</label>
+    <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="rsFarm" style="width:auto"> 농지은행 목표·실적(올해 전체)도 비우기</label>
+    <div class="btns" style="margin-top:6px"><button class="btn w" id="resetWeek">🗑 이 주 작성 내용 전체 초기화</button></div>
   <div class="btns"><button class="btn w" id="ownerOff">이 휴대폰 관리자 권한 해제</button></div></section>
 </main>
 <footer class="foot"><span id="ver">의성군위지사 주간회의 · 앱 버전 v.2027.1.1</span><br>© 2026 정월표. All rights reserved.<br>무단 복제·배포·수정을 금합니다.</footer>
@@ -689,6 +692,14 @@ $('fiSave').addEventListener('click',async()=>{const d=fiData();d.by='';d.at=Dat
   const pin=prompt('관리자 확인: 취합 담당 PIN을 입력하세요');if(!pin)return;
   try{await remote.call({action:'auth',pin});LS.set('wp.owner',1);cfg.adminPin=pin;LS.set('wp.cfg',cfg);toast('관리자 권한이 켜졌습니다. [설정] 탭이 보입니다.');render()}
   catch(e){toast('확인 실패: '+e.message)}})}
+$('resetWeek').addEventListener('click',async()=>{const m=parse(state.week),lab=`${md(m)}~${md(add(m,4))}`,all=$('rsFarm').checked;
+  if(!confirm(`${lab} 주의 작성 내용(모든 부서·공지·기상예보·농지은행 금주 계획)을 모두 지울까요?`+(all?'\n\n※ 농지은행 올해 목표·실적도 모두 지워집니다.':'')+'\n\n되돌릴 수 없습니다.'))return;
+  const pin=cfg.adminPin||(cfg.api?prompt('취합 담당 PIN을 입력하세요'):'');if(cfg.api&&!pin)return;
+  const b=$('resetWeek');b.disabled=true;
+  try{if(cfg.api){const j=await remote.call({action:'resetWeek',week:state.week,pin,farmAll:all});toast(`초기화했습니다(${j.removed}개 행).`)}
+    else{localStorage.removeItem('wp.data.'+state.week);if(all)localStorage.removeItem('wp.farm.'+fyear());toast('초기화했습니다.')}
+    localStorage.removeItem('wp.c.wk.'+state.week);localStorage.removeItem('wp.c.farm.'+fyear());$('rsFarm').checked=false;await loadWeek()}
+  catch(e){toast('초기화 실패: '+e.message)}finally{b.disabled=false}});
 $('ownerOff').addEventListener('click',()=>{if(!confirm('이 휴대폰의 관리자 권한을 끌까요? [설정] 탭과 취합 담당 행이 숨겨집니다.'))return;
   LS.set('wp.owner',0);cfg.adminPin='';LS.set('wp.cfg',cfg);state.view='write';document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v==='write'));['write','sum','farm','cfg'].forEach(v=>$('v-'+v).hidden=v!=='write');render()});
 
