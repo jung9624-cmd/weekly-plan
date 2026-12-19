@@ -173,6 +173,7 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
       <button class="btn p" id="save">저장·제출</button>
       <button class="btn" id="autoNotice" hidden>강우량·저수율 자동 불러오기</button><button class="btn" id="autoWx" hidden>기상예보·하천 자동 불러오기</button>
     </div>
+    <div class="btns" id="collBox" hidden><button class="btn" id="fillNotice" style="flex:1">🌧️ 강우량·저수율 → 공지사항</button><button class="btn" id="fillWx" style="flex:1">⛅ 기상예보 → 기상예보</button></div>
     <div class="meta" id="saved"></div>
     </div>
     <div id="farmIn" hidden>
@@ -322,7 +323,7 @@ function renderWrite(){
   $('days').innerHTML=labels.map((l,i)=>`<div><label for="day${i}">${l}</label><textarea id="day${i}"></textarea></div>`).join('');
   fillForm();
 }
-function autoBtn(){pushUI();$('autoNotice').hidden=$('dept').value!=='notice';$('autoWx').hidden=$('dept').value!=='wx'}
+function autoBtn(){pushUI();{const r=cfg.rows.find(x=>x.id===$('dept').value);$('collBox').hidden=!(cfg.api&&r&&r.type==='부서'&&/농지은행/.test(r.name))}$('autoNotice').hidden=$('dept').value!=='notice';$('autoWx').hidden=$('dept').value!=='wx'}
 function fillForm(){state.dirty=false;
   autoBtn();const isF=$('dept').value==='farm';$('normIn').hidden=isF;$('farmIn').hidden=!isF;if(isF)return renderFarmIn();
   const e=state.data[$('dept').value]||{};
@@ -652,6 +653,14 @@ $('saveCfg').addEventListener('click',async()=>{
   LS.set('wp.cfg',cfg);loadWeek()});
 
 
+/* 최종 취합(농지은행관리부): 공지사항·기상예보 행을 서버가 자동으로 채움 */
+async function autoFill(kind,b,label){b.disabled=true;b.textContent='불러오는 중…'+(kind==='notice'?'(처음엔 1분 내외)':'');
+  try{let river='';if(kind==='wx'&&cfg.hrfcoKey){try{river=(await riverLines()).join('\n')}catch(e){}}
+    const j=await remote.call({action:'autoFill',kind,week:state.week,river});state.data=j.data||state.data;LS.set('wp.c.wk.'+state.week,state.data);renderHead();
+    toast((kind==='notice'?'공지사항':'기상예보')+' 행을 채웠습니다. [취합·공유]에서 확인하세요.')}
+  catch(e){toast('불러오기 실패: '+e.message)}finally{b.disabled=false;b.textContent=label}}
+$('fillNotice').addEventListener('click',e=>autoFill('notice',e.currentTarget,'🌧️ 강우량·저수율 → 공지사항'));
+$('fillWx').addEventListener('click',e=>autoFill('wx',e.currentTarget,'⛅ 기상예보 → 기상예보'));
 /* ---------- 농지은행사업 입력(부서 작성 탭 · 당해 목표·누계 실적·금주 계획) ---------- */
 function fiData(){const d=JSON.parse(JSON.stringify(state.farm||{}));d.vals=d.vals||{};
   F_ALL.filter(i=>!i.kids).forEach(i=>{const o=d.vals[i.id]||{};['a','b'].forEach(k=>{const x=$(`fi_${k}_${i.id}`);if(!x)return;const v=x.value.trim();if(v)o[k]=v;else delete o[k]});if(Object.keys(o).length)d.vals[i.id]=o;else delete d.vals[i.id]});return d}
