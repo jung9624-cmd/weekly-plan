@@ -160,8 +160,6 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     <textarea id="plan" class="plan" placeholder="1. 사업명 : 주요 추진내용&#10;2. 사업명 : 주요 추진내용"></textarea>
     <label>일자별 계획</label>
     <div class="days" id="days"></div>
-    <label for="by">작성자</label>
-    <input id="by" placeholder="예: 홍길동 차장">
     <div class="btns">
       <button class="btn p" id="save">저장·제출</button>
       <button class="btn" id="autoNotice" hidden>강우량·저수율 자동 불러오기</button><button class="btn" id="autoWx" hidden>기상예보·하천 자동 불러오기</button>
@@ -171,7 +169,6 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     <div id="farmIn" hidden>
       <p class="note" id="fiNote"></p>
       <div id="fiRows"></div>
-      <label for="fi_by">작성자</label><input id="fi_by" placeholder="예: 홍길동 차장">
       <div class="btns"><button class="btn p" id="fiSave">실적·금주 계획 저장</button></div>
       <div class="meta" id="fiSaved"></div>
     </div>
@@ -231,6 +228,8 @@ scale_buy:{a:'1484',b:'1320',prev:'1578'},scale_rent:{a:'355',b:'267',prev:'82'}
 orch_buy:{a:'1164',b:'623',prev:'1343'},orch_rent:{a:'32',b:'40',prev:'0'},pension:{a:'224',b:'152',prev:'1517'},
 stock:{a:'58',b:'46',prev:'26'},retire:{a:'20',b:'11',prev:'21'},trust:{a:'303',b:'754',prev:'567'}},months:{},benchMonths:{},bench:'',
 memo:'○농지이양은퇴직불 계약체결(김낙향 외 4인, 2.6ha)\n○농지규모화 매매계약 체결(박명수 외 5건, 168,010천원)\n○과원규모화 매매계약 체결(김직자 외 5건, 275,480천원)',weekly:{},weekRates:{}};
+/* 원본 엑셀(주간업무계획 1221_군위지부.xlsx) 부서별 내용: 첫 주 '지난주 내용 불러오기'용 */
+var XLSX_SEED={"notice": {"plan": "- 강우량 : 년950.3㎜, 금월(12월) 110.0㎜\n ※전년(~12/14) : 년964.3㎜, 월8.1㎜\n ※평년(~12/14) : 년1,124.6㎜, 월20.4㎜\n- 저수율 : 56.8%(전주40.0%),\n금봉32.6(17.0), 사곡40.5(29.5), 가음61.6(42.1), \n조성61.1(45.7), 개천100.0(74.4)", "days": ["", "", "", "-주요 부서장 전보 발표", ""]}, "d1": {"plan": "-자체고객만족도 조사 완료(1점): 농지은행, 농촌용수, 생산기반, 활력증진\n-하반기 자체청렴도 조사 완료(4점): 농지은행, 사용허가, 건설공사, 보상, 계약관리\n-정치후원금 안내(현재 20명)\n-소유권목표 확정: 7ha(현재실적 8.9ha)", "days": ["", "-계약 준공대가 지급(계속)", "", "", ""]}, "d2": {"plan": "① 양수장시설개선:\n   -(단북, 신하1, 팔등): 토목공사 준비\n   -(낙정) 시행계획 승인신청 협의\n②과실전문 -(초전) : 인계인수 준비\n                -(괴산) : 연도말 준공검사\n                -(하) : 연도말 준공검사\n                -(실업, 감계, 신계): 세부설계 중\n③취약지역(시공중)    -(비봉1리) : 연도말 준공검사\n   -(대리1리) : 연도말 준공검사\n   -(생송1리) : 연도말 준공검사\n④취약지역(기본계획): '25년착수(덕지3,장2): 시행계획승인준비\n                            '26년착수(용봉, 금곡2): 기본계획 \n⑤농촌중심지(의성읍): -건축물 철거공사중 / S/W 추진중\n⑥기초생활(봉양면, 금성면): 세부설계중, S/W 추진중", "days": ["", "", "", "", ""]}, "d3": {"plan": "①단밀2 : 단밀2지구 시행계획 변경 승인, 변경계약\n②서제 : 서제배수장 자재(제진기, 벨트컨베이어) 반입\n③안계단북 : 자재구매(밸브류)\n④덕미덕지 : 지자체 협의 및 공기연장 검토, 설계변경 업무\n⑤벼락(준설) : 준공\n⑥한동(준설) : 공사 내역 정리\n⑦안계(평야부) : 토목공사 발주", "days": ["", "", "", "", ""]}, "d4": {"plan": "① 농촌중심지(군위읍): 공사 중지(BF인증 협의 중), 시행계획변경 검토\n② 취약지역(시공중) -(공통):\n    -(낙전리) : 준공검사\n    -(사직2리) : 준공검사\n    -(양지리) : 빈집철거, 지붕개량, 마을회의실 신축\n    -(수북1리) : 배수로 정비, 커뮤니티센터 기초 타설\n③ 취약지역(기본계획): '26년착수(운산리) : 기본계획\n④ 취약지역(세부설계): '25년착수(화전2리) : 세부설계", "days": ["", "-양지리, 수북1리 취약지역생활여건개조사업 준공검사 실시", "군위읍 농촌중심지활성화사업 준공검사 실시", "", ""]}};
 var SAMPLE_WEEK='2026-12-21',SAMPLE={
 wx:{plan:"[하천 수심] 12/18 08시 기준 · 낙단보상 수위 − 지구 하상고 (예시)\n팔등지구(위천 팔등교 상류 170m) 수심 약 4.3m\n신하1지구(위천 팔등교 하류 2km) 수심 약 4.5m\n단북지구(위천 위천교(서산영덕고속도로) 하류 680m) 수심 약 1.5m",days:["☀️ 맑음\n-7 / 5℃\n바람 2.4m/s\n강수 0㎜","⛅ 구름많음\n-5 / 6℃\n바람 1.8m/s\n강수 0㎜","🌧️ 비\n-1 / 7℃\n바람 3.1m/s\n강수 4.5㎜","☁️ 흐림\n-3 / 4℃\n바람 -\n강수확률 30%","☀️ 맑음\n-8 / 3℃\n바람 -\n강수확률 10%"],by:'자동입력',at:1797600000000},
 notice:{plan:"- 강우량 : 년950.3㎜, 금월(12월) 110.0㎜\n ※전년(~12/14) : 년964.3㎜, 월8.1㎜\n ※평년(~12/14) : 년1,124.6㎜, 월20.4㎜\n- 저수율 : 56.8%(전주40.0%),\n금봉32.6(17.0), 사곡40.5(29.5), 가음61.6(42.1), \n조성61.1(45.7), 개천100.0(74.4)",days:["","","","-주요 부서장 전보 발표",""],by:"취합담당",at:1766000000000},
@@ -313,7 +312,6 @@ function fillForm(){state.dirty=false;
   const e=state.data[$('dept').value]||{};
   $('plan').value=e.plan||'';(e.days||[]).forEach((v,i)=>{if($('day'+i))$('day'+i).value=v||''});
   for(let i=0;i<5;i++)if(!(e.days||[])[i])$('day'+i).value='';
-  $('by').value=e.by||LS.get('wp.by','');
   $('saved').textContent=e.at?`마지막 저장: ${new Date(e.at).toLocaleString('ko-KR')} · ${e.by||''}`:'아직 저장된 내용이 없습니다.';
 }
 function renderSum(){
@@ -380,7 +378,7 @@ function buildXlsx(){
     const lines=Math.max(2,...vals.slice(1).map((v,k)=>String(v).split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/(k?14:30))),0)));
     rows+=row(5+i,Math.min(409,lines*16.5+8),vals.map((v,c)=>cell(5+i,c,v,c?5:4)).join(''));});
   const last=4+cfg.rows.length;
-  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:G${last}"/><sheetViews><sheetView workbookViewId="0" zoomScale="70"/></sheetViews><sheetFormatPr defaultRowHeight="16.5"/><cols><col min="1" max="1" width="10.75" customWidth="1"/><col min="2" max="2" width="58.75" customWidth="1"/><col min="3" max="3" width="25.375" customWidth="1"/><col min="4" max="6" width="28.75" customWidth="1"/><col min="7" max="7" width="24.125" customWidth="1"/></cols><sheetData>${rows}</sheetData><mergeCells count="${merges.length}">${merges.map(x=>`<mergeCell ref="${x}"/>`).join('')}</mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:G${last}"/><sheetViews><sheetView workbookViewId="0" zoomScale="70"/></sheetViews><sheetFormatPr defaultRowHeight="16.5"/><cols><col min="1" max="1" width="10.75" customWidth="1"/><col min="2" max="2" width="58.75" customWidth="1"/><col min="3" max="3" width="25.375" customWidth="1"/><col min="4" max="6" width="28.75" customWidth="1"/><col min="7" max="7" width="24.125" customWidth="1"/></cols><sheetData>${rows}</sheetData><mergeCells count="${merges.length}">${merges.map(x=>`<mergeCell ref="${x}"/>`).join('')}</mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>`;
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts><fonts count="5"><font><sz val="11"/><name val="맑은 고딕"/><family val="3"/><charset val="129"/></font><font><sz val="25"/><name val="HY견고딕"/><family val="1"/><charset val="129"/></font><font><b/><sz val="14"/><name val="맑은 고딕"/><family val="3"/><charset val="129"/></font><font><b/><sz val="12"/><name val="맑은 고딕"/><family val="3"/><charset val="129"/></font><font><sz val="12"/><name val="맑은 고딕"/><family val="3"/><charset val="129"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="14"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf><xf numFmtId="3" fontId="4" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="164" fontId="4" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="3" fontId="3" fillId="2" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="164" fontId="3" fillId="2" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="표준" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const ns='http://schemas.openxmlformats.org',F2=farmSheet(X),CT='application/vnd.openxmlformats-officedocument';
   return zip([
@@ -441,7 +439,7 @@ function chartSVG(d,W=640,H=280,print=false){
 }
 function renderFarm(){const d=state.farm||{},y=fyear(),A=ftotal(d,'a'),Bv=ftotal(d,'b');
   $('fTitle').textContent=`${y}년 농지은행사업 추진현황`;
-  $('fSub').textContent=`${state.week.replace(/-/g,'.')} 기준 · 막대 끝 = 목표 · 파랑 미달, 초록 달성`;
+  $('fSub').textContent=`${state.week.replace(/-/g,'.')} 기준`;
   renderMulti(d);
 }
 /* 주차별 실적율 */
@@ -474,7 +472,7 @@ function barRowsSVG(d,W,print){
   const rowsH=cs.map(c=>c.tot?50:c.kid?28:Math.max(38,14+16*wrapT(wk[c.id]||'없음',cpl,2).length));
   const memo=[];
   const H=head+rowsH.reduce((a,b)=>a+b,0)+24+memo.length*18+20;
-  let g=`<rect width="${W}" height="${H}" fill="#fff"/><text x="${pad}" y="38" font-size="26" font-weight="700" fill="${ink}">${fyear()}년 농지은행사업 추진현황</text><text x="${pad}" y="62" font-size="13" fill="${mute}">${state.week.replace(/-/g,'.')} 기준 · 막대 끝 = 목표(100%) · 파랑 = 목표 미달, 초록 = 목표 달성(100% 이상) · 실적율 = 계약실적 ÷ 목표 × 100</text>`;
+  let g=`<rect width="${W}" height="${H}" fill="#fff"/><text x="${pad}" y="38" font-size="26" font-weight="700" fill="${ink}">${fyear()}년 농지은행사업 추진현황</text><text x="${pad}" y="62" font-size="13" fill="${mute}">${state.week.replace(/-/g,'.')} 기준</text>`;
   g+=`<text x="${BX}" y="88" font-size="12.5" font-weight="700" fill="${mute}">목표 대비 실적</text><text x="${BX+BW+12}" y="88" font-size="12.5" font-weight="700" fill="${mute}">실적 / 목표</text><text x="${PX}" y="88" font-size="12.5" font-weight="700" fill="${ink}">금주 실적 계획(${md(parse(state.week))}~${md(add(parse(state.week),4))})</text><line x1="${pad}" x2="${W-pad}" y1="${head-2}" y2="${head-2}" stroke="#c9d1da"/>`;
   let y=head;
   cs.forEach((c,i)=>{const r=c.r,f=Math.max(0,Math.min(100,r||0))/100,col=r>=100?ok:pri,bh=c.tot?14:c.kid?7:10,cy=y+(c.tot?30:c.kid?18:23),fs=c.tot?16:c.kid?12.5:14;
@@ -566,13 +564,19 @@ $('autoWx').addEventListener('click',async()=>{
     toast(msg.length?msg.join(' / '):'불러왔습니다. 확인 후 저장하세요.')}
   finally{b.disabled=false;b.textContent='기상예보·하천 자동 불러오기'}});
 $('save').addEventListener('click',async()=>{
-  const id=$('dept').value,e={plan:$('plan').value,days:[0,1,2,3,4].map(i=>$('day'+i).value),by:$('by').value.trim(),at:Date.now()};
+  const id=$('dept').value,e={plan:$('plan').value,days:[0,1,2,3,4].map(i=>$('day'+i).value),by:'',at:Date.now()};
   LS.set('wp.by',e.by);LS.set('wp.myDept',id);$('save').disabled=true;
   try{state.data=await store().save(state.week,id,e,cfg.rows.find(r=>r.id===id)?.type==='관리'?cfg.adminPin:'')||state.data;toast('저장되었습니다.');render()}
   catch(err){toast('저장 실패: '+err.message)}finally{$('save').disabled=false}});
 $('loadPrev').addEventListener('click',async()=>{
-  try{const p=await store().load(ymd(add(parse(state.week),-7)));const e=p?.[$('dept').value];if(!filled(e))return toast('지난주 작성 내용이 없습니다.');
-  $('plan').value=e.plan||'';toast('지난주 "금주 계획"을 불러왔습니다. 일자별 계획은 새로 입력하세요.')}catch(err){toast('불러오기 실패: '+err.message)}});
+  const id=$('dept').value;let e=null;
+  try{const p=await store().load(ymd(add(parse(state.week),-7)));e=p?.[id]}catch(err){}
+  if(filled(e)){$('plan').value=e.plan||'';return toast('지난주 "금주 계획"을 불러왔습니다. 일자별 계획은 새로 입력하세요.')}
+  /* 지난주 자료가 없으면(첫 주 등) 원본 엑셀(1221) 내용으로 채움: ①② → 1. 2. */
+  const x=XLSX_SEED[id];if(!filled(x))return toast('지난주 작성 내용이 없습니다.');
+  const num=t=>String(t||'').replace(/([\u2460-\u2473])\s*/g,(_,c)=>(c.charCodeAt(0)-0x245F)+'. ');
+  $('plan').value=num(x.plan);(x.days||[]).forEach((v,i)=>{if($('day'+i))$('day'+i).value=num(v)});state.dirty=true;
+  toast('원본 엑셀 내용을 불러왔습니다. 확인·수정 후 저장하세요.')});
 function printHTML(){const L=dayLabels(state.week),m=parse(state.week);
   return `<section class="pp"><h2>${esc(cfg.title)}</h2><div style="font-weight:700;margin-bottom:4pt">${m.getFullYear()}. ${m.getMonth()+1}. ${m.getDate()}.</div><table><colgroup><col style="width:7%"><col style="width:28%">${L.map(()=>'<col style="width:13%">').join('')}</colgroup><thead><tr><th>구분</th><th>금주 계획</th>${L.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${cfg.rows.map(r=>{const e=state.data[r.id]||{};return `<tr><td class="h">${esc(r.name)}</td><td>${esc(e.plan)}</td>${[0,1,2,3,4].map(i=>`<td>${esc((e.days||[])[i])}</td>`).join('')}</tr>`}).join('')}</tbody></table></section>${farmPrint()}`}
 /* PDF 파일 직접 생성(html2canvas + jsPDF, vendor 폴더) */
@@ -581,10 +585,15 @@ async function makePDF(){
   await loadJS('vendor/html2canvas.min.js');await loadJS('vendor/jspdf.umd.min.js');
   const st=$('stage');st.innerHTML=printHTML();await document.fonts?.ready;
   const pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),PW=297,PH=210,M=8,CW=PW-2*M,CH=PH-2*M;let first=true;
-  for(const sec of st.querySelectorAll('section.pp')){
+  const secs=[...st.querySelectorAll('section.pp')];
+  /* 주간업무계획 본표: 내용이 많아도 무조건 한 장 — 글자·칸 여백을 줄여 가며 A4 가로 비율에 맞춤 */
+  {const sec=secs[0],tb=sec&&sec.querySelector('table');if(tb){const target=sec.offsetWidth*CH/CW;
+    for(let fs=11;fs>=6.5&&sec.offsetHeight>target;fs-=0.5){tb.style.fontSize=fs+'px';tb.style.lineHeight=fs<9?'1.25':'1.35';
+      tb.querySelectorAll('th,td').forEach(c=>c.style.padding=fs<9?'2px 3px':'3px 4px');sec.style.padding=fs<9?'14px 18px':'20px 24px'}}}
+  for(const sec of secs){
     const cv=await window.html2canvas(sec,{scale:2,backgroundColor:'#fff',logging:false});
     const pxPerMm=cv.width/CW,sliceH=Math.floor(CH*pxPerMm),hMm=cv.height/pxPerMm;
-    if(hMm<=CH*1.45){const k=Math.min(1,CH/hMm),w=CW*k;if(!first)pdf.addPage();first=false;pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',M+(CW-w)/2,M,w,hMm*k);continue}
+    if(sec===secs[0]||hMm<=CH*1.45){const k=Math.min(1,CH/hMm),w=CW*k;if(!first)pdf.addPage();first=false;pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',M+(CW-w)/2,M,w,hMm*k);continue}
     for(let y=0;y<cv.height;y+=sliceH){const h=Math.min(sliceH,cv.height-y),c=document.createElement('canvas');c.width=cv.width;c.height=h;c.getContext('2d').drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
       if(!first)pdf.addPage();first=false;pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',M,M,CW,h/pxPerMm)}}
   st.innerHTML='';return pdf.output('blob')}
@@ -634,10 +643,10 @@ function renderFarmIn(){const d=state.farm||{},y=fyear(),wk=fweekly(d);
   $('fiRows').innerHTML=`<div class="firow tot"><div class="fih"><b>사업비 계</b><em id="fir__t"></em></div></div>`+F_TOP.map(it=>`<div class="firow"><div class="fih"><b>${esc(it.n)}${it.note?` <small class="note">(${esc(it.note)})</small>`:''}</b><em id="fir_${it.id}"></em></div>
     ${it.kids?it.kids.map(k=>`<div class="fik"><span>${esc(k.n.replace(/\s+/g,''))}</span>${pair(k)}</div>`).join(''):`<div class="fik">${pair(it)}</div>`}
     <textarea id="fi_w_${it.id}" rows="1" placeholder="금주 계획 (없으면 비워 두세요)" aria-label="${esc(it.n)} 금주 계획">${esc(wk[it.id]||'')}</textarea></div>`).join('');
-  $('fi_by').value=d.by||LS.get('wp.by','');
+
   $('fiSaved').textContent=wk&&d.weekly?.[state.week]?`이번 주 저장됨 · 마지막 저장 ${d.at?new Date(d.at).toLocaleString('ko-KR'):''} ${d.by||''}`:'이번 주는 아직 저장하지 않았습니다.';
   $('fiRows').querySelectorAll('input').forEach(x=>x.addEventListener('input',fiRates));fiRates()}
-$('fiSave').addEventListener('click',async()=>{const d=fiData();d.by=$('fi_by').value.trim();d.at=Date.now();LS.set('wp.by',d.by);
+$('fiSave').addEventListener('click',async()=>{const d=fiData();d.by='';d.at=Date.now();
   d.weekly=Object.assign({},d.weekly||{});const wk={};F_TOP.forEach(it=>{const v=$('fi_w_'+it.id)?.value.trim();if(v)wk[it.id]=v});d.weekly[state.week]=wk;
   const now=new Date(),r0=rate(ftotal(d,'b'),ftotal(d,'a'));d.months=Object.assign({},d.months||{});d.weekRates=Object.assign({},d.weekRates||{});d.itemMonths=Object.assign({},d.itemMonths||{});
   if(r0!=null){d.weekRates[state.week]=Math.round(r0*10)/10;if(fyear()===now.getFullYear())d.months[now.getMonth()+1]=String(Math.round(r0*10)/10)}
