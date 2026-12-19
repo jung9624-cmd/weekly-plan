@@ -115,6 +115,14 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
 .mic{position:absolute;right:6px;bottom:8px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card,#fff);font-size:18px;line-height:1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .mic.on{background:#e53935;border-color:#e53935;color:#fff;animation:micp 1.2s infinite}
 @keyframes micp{50%{box-shadow:0 0 0 6px rgba(229,57,53,.25)}}
+.firow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--card)}
+.firow.tot{background:var(--pri2)}
+.fih{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.fih em{font-style:normal;font-weight:700;color:var(--pri)}.fih em.ok{color:var(--ok)}
+.fik{margin-top:6px}.fik>span{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
+.fig{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fig label{margin:0;font-size:12px;color:var(--mute);font-weight:400}
+.firow textarea{margin-top:8px;min-height:44px}
+.wpv{margin-top:6px;font-size:14px;white-space:pre-wrap}.wpv.none{color:var(--mute)}
+footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px 28px;line-height:1.7;user-select:none}
 </style>
 </head>
 <body>
@@ -127,7 +135,7 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
     <button role="tab" data-v="write" aria-selected="true">부서 작성</button>
     <button role="tab" data-v="sum" aria-selected="false">취합·공유</button>
     <button role="tab" data-v="farm" aria-selected="false">농지은행</button>
-    <button role="tab" data-v="cfg" aria-selected="false">설정</button>
+    <button role="tab" data-v="cfg" aria-selected="false" id="cfgTab" hidden>설정</button>
   </nav>
 </header>
 
@@ -138,7 +146,7 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
     <label for="dept">작성 부서</label>
     <select id="dept"></select>
     <div class="btns" id="pushBox" hidden><button class="btn" id="pushBtn">🔔 이 휴대폰으로 작성 알림 받기</button><span class="note" id="pushSt"></span></div>
-    <div id="pinBox"><label for="pin">부서 비밀번호(PIN)</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"></div>
+    <div id="normIn">
     <label for="plan">금주 계획</label>
     <p class="hint" id="micHint" hidden style="font-size:13px;color:var(--mut,#667);margin:4px 0 8px">이 브라우저는 🎤 음성입력을 지원하지 않아요. 키보드의 마이크 버튼을 쓰세요(크롬 권장).</p>
     <textarea id="plan" class="plan" placeholder="① 사업명 : 주요 추진내용&#10;② ..."></textarea>
@@ -149,9 +157,19 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
     <div class="btns">
       <button class="btn p" id="save">저장·제출</button>
       <button class="btn" id="loadPrev">지난주 내용 불러오기</button>
-      <button class="btn" id="autoNotice" hidden>강우량·저수율 자동 불러오기</button><button class="btn" id="autoWx" hidden>기상예보·하천 자동 불러오기</button><button class="btn p" id="goFarm" hidden>🌾 농지은행 사업별 실적·금주 계획 입력하기</button>
+      <button class="btn" id="autoNotice" hidden>강우량·저수율 자동 불러오기</button><button class="btn" id="autoWx" hidden>기상예보·하천 자동 불러오기</button>
     </div>
     <div class="meta" id="saved"></div>
+    </div>
+    <div id="farmIn" hidden>
+      <p class="note" id="fiNote"></p>
+      <div id="fiRows"></div>
+      <label for="fi_memo">주요 실적(선택 · 표 아래 ○ 항목)</label>
+      <textarea id="fi_memo" placeholder="○농지규모화 매매계약 체결(○○○ 외 5건, 168,010천원)"></textarea>
+      <label for="fi_by">작성자</label><input id="fi_by" placeholder="예: 홍길동 차장">
+      <div class="btns"><button class="btn p" id="fiSave">실적·금주 계획 저장</button></div>
+      <div class="meta" id="fiSaved"></div>
+    </div>
   </section>
 
   <section id="v-sum" hidden>
@@ -159,7 +177,6 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
       <button class="btn p" id="xlsx">엑셀 저장</button>
       <button class="btn" id="pdf">PDF 저장</button>
       <button class="btn" id="share">카톡·메일로 보내기</button>
-      <button class="btn" id="copy">텍스트 복사</button>
       <button class="btn w" id="nag">미작성 부서 독촉(카톡)</button>
     </div>
     <p class="note">[카톡·메일로 보내기]에서 엑셀·PDF를 고르면 파일이 만들어져 바로 첨부됩니다. 공유창에서 카카오톡(대화방 선택) 또는 메일 앱을 고르세요.</p>
@@ -174,26 +191,11 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
       <div class="legend" id="fLegend"></div>
     </div>
     <div class="fsec"><h3>주간 추이(목표 대비 실적율)</h3><div class="scroll" id="fWeeks"></div></div>
-    <div class="fsec"><div class="wh"><h3>사업별 목표 대비 실적</h3><button class="btn" id="fPng">한 컷 이미지 저장·공유</button></div>
-      <p class="note">막대 끝이 목표(100%)입니다. 사업마다 <b>금주까지 누계 실적</b>을 넣으면 실적율이 바로 계산됩니다. 금주 계획도 적고 [실적·금주 계획 저장]을 누르세요(계획을 비우면 "없음").</p>
+    <div class="fsec"><div class="wh"><h3>사업별 목표 대비 실적</h3></div>
+      <p class="note">막대 끝이 목표(100%)입니다. 입력·수정은 [부서 작성] 탭에서 <b>농지은행관리부(농지은행사업)</b>을 고르면 할 수 있습니다.</p>
       <div class="multi" id="fMulti"></div>
-      <div id="fPinBox2" hidden><label for="f_pin2">농지은행관리부 PIN</label><input id="f_pin2" type="password" inputmode="numeric" autocomplete="off"></div><div class="btns"><button class="btn p" id="fWkSave">실적·금주 계획 저장</button></div></div>
+</div>
 <div id="fBars" hidden></div>
-    <details id="fEdit">
-      <summary>실적 입력·수정 (농지은행관리부)</summary>
-      <p class="note">단위: 백만원(면적 항목은 ha). 하위 항목이 있는 사업은 합계가 자동 계산됩니다.</p>
-      <div id="fItems"></div>
-      <input id="f_bench" type="hidden"><div id="fItemBench" hidden></div>
-      <details hidden><summary>사업별 월별 실적율(지난 달 값 입력)</summary><select id="fImSel" aria-label="사업 선택"></select><div class="mgrid" id="fItemMonths" style="margin-top:8px"></div><p class="note">저장할 때 이번 달 값은 자동 기록됩니다.</p></details>
-      <label>지사 월별 누계 실적율(%) <span class="note">· 저장할 때 이번 달 값이 자동 입력됩니다</span></label>
-      <div class="mgrid" id="fMonths"></div>
-      <div id="fBenchMonths" hidden></div>
-      <label for="f_memo">주요 실적(표 아래 ○ 항목)</label>
-      <textarea id="f_memo" placeholder="○농지규모화 매매계약 체결(○○○ 외 5건, 168,010천원)"></textarea>
-      <div id="fPinBox"><label for="f_pin">농지은행관리부 PIN</label><input id="f_pin" type="password" inputmode="numeric" autocomplete="off"></div>
-      <div class="btns"><button class="btn p" id="f_save">실적 저장</button></div>
-      <div class="meta" id="fSaved"></div>
-    </details>
   </section>
 
   <section id="v-cfg" hidden>
@@ -218,8 +220,9 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
     <div id="rowsCfg"></div>
     <div class="btns"><button class="btn" id="addRow">행 추가</button><button class="btn p" id="saveCfg">설정 저장</button></div>
     <p class="note">체험 모드에서만 행 구성을 바꿀 수 있습니다. 서버 연결 시에는 구글 시트의 '설정' 탭이 기준입니다.</p>
-  <p class="note" style="text-align:center;margin-top:16px">앱 버전 v16</p></section>
+  <div class="btns"><button class="btn w" id="ownerOff">이 휴대폰 관리자 권한 해제</button></div></section>
 </main>
+<footer class="foot"><span id="ver">의성군위지사 주간회의 · 앱 버전 v.2027.1.1</span><br>© 2026 정월표. All rights reserved.<br>무단 복제·배포·수정을 금합니다.</footer>
 
 <div id="print"></div>
 <div class="toast" id="toast" role="status"></div>
@@ -286,6 +289,7 @@ const filled=e=>e&&((e.plan||'').trim()||(e.days||[]).some(x=>(x||'').trim()));
 const depts=()=>cfg.rows.filter(r=>r.type==='부서');
 const farmDone=()=>!!(state.farm&&state.farm.weekly&&state.farm.weekly[state.week]);
 /* 제출 현황 대상: 각 부서 + 농지은행 사업(사업별 실적·금주 계획 저장 여부) */
+const isOwner=()=>!cfg.api||LS.get('wp.owner',0)===1;
 const units=()=>[...depts().map(r=>({id:r.id,name:r.name,done:!!filled(state.data[r.id])})),...(depts().some(r=>/농지은행/.test(r.name))?[{id:'farm',name:'농지은행 사업',done:farmDone()}]:[])];
 const missing=()=>units().filter(u=>!u.done);
 
@@ -300,16 +304,16 @@ function renderHead(){
 }
 function renderWrite(){
   const sel=$('dept'),cur=sel.value||LS.get('wp.myDept','');
-  sel.innerHTML=cfg.rows.map(r=>`<option value="${esc(r.id)}">${esc(one(r.name))}${r.type==='관리'?' (취합 담당)':''}</option>`).join('');
-  if(cfg.rows.some(r=>r.id===cur))sel.value=cur;
-  $('pinBox').hidden=!cfg.api;
+  const own=isOwner(),fr=cfg.rows.find(r=>r.type==='부서'&&/농지은행/.test(r.name));
+  sel.innerHTML=cfg.rows.filter(r=>own||r.type!=='관리').map(r=>`<option value="${esc(r.id)}">${esc(one(r.name))}${r.type==='관리'?' (취합 담당)':''}</option>`+(r===fr?`<option value="farm">${esc(one(r.name))}(농지은행사업)</option>`:'')).join('');
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur;
   const labels=dayLabels(state.week);
   $('days').innerHTML=labels.map((l,i)=>`<div><label for="day${i}">${l}</label><textarea id="day${i}"></textarea></div>`).join('');
   fillForm();
 }
-function autoBtn(){pushUI();$('autoNotice').hidden=$('dept').value!=='notice';$('autoWx').hidden=$('dept').value!=='wx';const r=cfg.rows.find(x=>x.id===$('dept').value);$('goFarm').hidden=!(r&&/농지은행/.test(r.name))}
+function autoBtn(){pushUI();$('autoNotice').hidden=$('dept').value!=='notice';$('autoWx').hidden=$('dept').value!=='wx'}
 function fillForm(){state.dirty=false;
-  autoBtn();
+  autoBtn();const isF=$('dept').value==='farm';$('normIn').hidden=isF;$('farmIn').hidden=!isF;if(isF)return renderFarmIn();
   const e=state.data[$('dept').value]||{};
   $('plan').value=e.plan||'';(e.days||[]).forEach((v,i)=>{if($('day'+i))$('day'+i).value=v||''});
   for(let i=0;i<5;i++)if(!(e.days||[])[i])$('day'+i).value='';
@@ -321,7 +325,7 @@ function renderSum(){
   $('tbl').innerHTML=`<thead><tr><th>일자<br>구분</th><th>금주 계획</th>${L.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${cfg.rows.map(r=>{const e=state.data[r.id]||{};const em=r.type==='부서'&&!filled(e);
   return `<tr><td class="h">${esc(r.name)}</td><td class="${em?'empty':''}">${esc(e.plan)}</td>${[0,1,2,3,4].map(i=>`<td>${esc((e.days||[])[i])}</td>`).join('')}</tr>`}).join('')}</tbody>`;
 }
-function render(){renderHead();if(state.view==='write')renderWrite();if(state.view==='sum')renderSum();if(state.view==='farm')renderFarm();if(state.view==='cfg')renderCfg()}
+function render(){$('cfgTab').hidden=!isOwner();if(state.view==='cfg'&&!isOwner())state.view='write';renderHead();if(state.view==='write')renderWrite();if(state.view==='sum')renderSum();if(state.view==='farm')renderFarm();if(state.view==='cfg')renderCfg()}
 function renderCfg(){
   $('api').value=cfg.api;$('adminPin').value=cfg.adminPin||'';$('docTitle').value=cfg.title;$('kakaoKey').value=cfg.kakaoKey||'';$('hrfcoKey').value=cfg.hrfcoKey||'';$('rivSites').value=cfg.rivSites??RIV_DEF;
   $('rowsCfg').innerHTML=cfg.rows.map((r,i)=>`<div class="cfgrow"><input id="rn${i}" value="${esc(one(r.name))}" aria-label="행 이름"><select id="rt${i}" aria-label="구분"><option${r.type==='부서'?' selected':''}>부서</option><option${r.type==='관리'?' selected':''}>관리</option></select><button class="btn" data-del="${i}" aria-label="삭제">삭제</button></div>`).join('');
@@ -449,29 +453,7 @@ function renderFarm(){
   renderMulti(d);
   $('fBars').innerHTML=[...F_MONEY,...F_AREA].map(it=>{const a=fval(d,it,'a'),b=fval(d,it,'b'),rr=rate(b,a);if(a==null&&b==null)return '';
     return `<div class="bar"><span>${esc(it.n)}${it.note?` <small class="note">(${esc(it.note)})</small>`:''}</span><span class="t"><i class="${rr>=100?'over':''}" style="width:${Math.min(100,Math.max(0,rr||0))}%"></i></span><em>${fmt1(rr)}%</em></div>`}).join('')||'<p class="note">입력된 실적이 없습니다.</p>';
-  const row=(it,kid)=>it.kids?`<div class="fitem sum"><span class="n">${esc(it.n)}</span><span class="v">${fmt0(fval(d,it,'a'))}</span><span class="v">${fmt0(fval(d,it,'b'))}</span><span class="v">${fmt0(fval(d,it,'prev'))}</span></div>${it.kids.map(k=>row(k,1)).join('')}`
-    :`<div class="fitem${kid?' kid':''}"><span class="n">${esc(it.n)}</span>${['a','b','prev'].map(k=>`<input id="f_${k}_${it.id}" inputmode="decimal" aria-label="${esc(it.n)} ${{a:'목표',b:'실적',prev:'전년실적'}[k]}" value="${esc(d.vals?.[it.id]?.[k]??'')}">`).join('')}</div>`;
-  $('fItems').innerHTML=`<div class="fitem head"><span>구분</span><span>목표(A)</span><span>실적(B)</span><span>${y-1}실적</span></div>`+[...F_MONEY,...F_AREA].map(i=>row(i)).join('');
-  $('f_bench').value=d.bench??'';$('f_memo').value=d.memo||'';
-  $('fMonths').innerHTML=[...Array(12)].map((_,i)=>`<label>${i+1}월<input id="f_m${i+1}" inputmode="decimal" value="${esc(d.months?.[i+1]??'')}"></label>`).join('');
-  
-  
-  state.imTmp=JSON.parse(JSON.stringify(d.itemMonths||{}));
-  $('fImSel').innerHTML=F_TOP.map(it=>`<option value="${it.id}">${esc(it.n)}</option>`).join('');drawIm();
-  $('fPinBox').hidden=!cfg.api;$('fPinBox2').hidden=!cfg.api;
-  $('fSaved').textContent=d.at?`마지막 저장: ${new Date(d.at).toLocaleString('ko-KR')} ${d.by||''}`:'';
 }
-function collectFarm(){
-  const d={vals:{},months:{},benchMonths:{},bench:'',memo:$('f_memo').value,by:LS.get('wp.by',''),at:Date.now()};
-  F_ALL.filter(i=>!i.kids).forEach(i=>{const o={};['a','b','prev'].forEach(k=>{const v=$(`f_${k}_${i.id}`)?.value.trim();if(v)o[k]=v});if(Object.keys(o).length)d.vals[i.id]=o});
-  imSync();d.itemMonths=JSON.parse(JSON.stringify(state.imTmp||{}));d.itemBench={};
-  d.weekly=Object.assign({},state.farm?.weekly||{});const wk={};
-  [...F_MONEY,...F_AREA].forEach(it=>{const v=$('f_w_'+it.id)?.value.trim();if(v)wk[it.id]=v});d.weekly[state.week]=wk;
-  for(let i=1;i<=12;i++){const v=$('f_m'+i).value.trim();if(v)d.months[i]=v}
-  const now=new Date(),r0=rate(ftotal(d,'b'),ftotal(d,'a'));if(fyear()===now.getFullYear()&&r0!=null)d.months[now.getMonth()+1]=String(Math.round(r0*10)/10);
-  if(fyear()===now.getFullYear())F_TOP.forEach(it=>{const r=rate(fval(d,it,'b'),fval(d,it,'a'));if(r!=null)(d.itemMonths[it.id]??={})[now.getMonth()+1]=String(Math.round(r*10)/10)});
-  d.weekRates=Object.assign({},state.farm?.weekRates||{});if(r0!=null)d.weekRates[state.week]=Math.round(r0*10)/10;
-  return d}
 /* 주차별 실적율 */
 function fweeks(d){const b=num(d.bench),cur=rate(ftotal(d,'b'),ftotal(d,'a')),w=Object.assign({},d.weekRates||{});if(cur!=null&&w[state.week]==null)w[state.week]=Math.round(cur*10)/10;
   const ks=Object.keys(w).filter(k=>k<=state.week).sort();return ks.map((k,i)=>({wk:k,r:w[k],lv:b?w[k]/b*100:null,gap:b!=null?w[k]-b:null,chg:i?w[k]-w[ks[i-1]]:null}))}
@@ -518,16 +500,12 @@ function barRowsSVG(d,W,print){
   return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Malgun Gothic','Noto Sans KR',sans-serif">${g}</svg>`,W,H}}
 function multiSVG(d,a,b,c,print){return barRowsSVG(d,1000,print)}
 function renderMulti(d){const cs=cards(d),wk=fweekly(d),el=$('fMulti');
-  if(!cs.length){el.innerHTML='<p class="note">목표가 입력되지 않았습니다. 아래 [실적 입력·수정]에서 사업별 목표를 먼저 넣으세요.</p>';return}
-  const inp=(it,lab)=>`<label class="cum"><span>${lab}</span><input id="f_c_${it.id}" inputmode="decimal" data-id="${it.id}" value="${esc(d.vals?.[it.id]?.b??'')}" placeholder="누계 실적"></label>`;
-  el.innerHTML=cs.map((c,i)=>{const r=c.r,f=Math.max(0,Math.min(100,r||0)),it=F_TOP.find(x=>x.id===c.id);
-    const cum=i?`<div class="cums">${it.kids?it.kids.map(k=>inp(k,'금주까지 누계 · '+k.n.replace(/\s+/g,''))).join(''):inp(it,'금주까지 누계 실적('+(c.unit==='ha'?'ha':'백만원')+')')}</div>`:'';
+  if(!cs.length){el.innerHTML='<p class="note">아직 입력된 목표·실적이 없습니다. [부서 작성]에서 농지은행관리부(농지은행사업)을 골라 입력하세요.</p>';return}
+  el.innerHTML=cs.map((c,i)=>{const r=c.r,f=Math.max(0,Math.min(100,r||0)),t=wk[c.id];
     return `<div class="brow${i?'':' tot'}" data-row="${c.id}"><div class="bh"><b>${esc(c.n)}${c.note?` <small class="note">(${esc(c.note)})</small>`:''}</b><em class="${r>=100?'ok':''}">${fmt1(r)}%</em></div>
     <div class="t"><i class="${r>=100?'over':''}" style="width:${f}%"></i></div>
     <div class="sub">${fmt0(c.b)||0} / ${fmt0(c.a)||'-'}${c.unit==='ha'?'ha':''}${c.a!=null&&c.b!=null?(c.a>c.b?` · 잔여 ${fmt0(c.a-c.b)}`:` · 초과 ${fmt0(c.b-c.a)}`):''}</div>
-    ${cum}${i?`<textarea class="wp" id="f_w_${c.id}" rows="1" placeholder="금주 계획 (없으면 비워 두세요 = 없음)" aria-label="${esc(c.n)} 금주 계획">${esc(wk[c.id]||'')}</textarea>`:''}</div>`}).join('');
-  el.querySelectorAll('textarea.wp').forEach(t=>{const fit=()=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};fit();t.addEventListener('input',fit)});
-  el.querySelectorAll('.cum input').forEach(x=>x.addEventListener('input',liveRates))}
+    ${i?`<div class="wpv${t?'':' none'}">금주 계획: ${esc(t||'없음')}</div>`:''}</div>`}).join('')}
 /* 누계 실적 입력 즉시 실적율·막대 갱신 */
 function cumData(){const d=JSON.parse(JSON.stringify(state.farm||{}));d.vals=d.vals||{};
   document.querySelectorAll('#fMulti .cum input').forEach(x=>{const id=x.dataset.id,v=x.value.trim();d.vals[id]=d.vals[id]||{};if(v)d.vals[id].b=v;else delete d.vals[id].b});return d}
@@ -577,8 +555,6 @@ function farmSheet(X){
 }
 
 /* ---------- 이벤트 ---------- */
-$('goFarm').addEventListener('click',()=>{const p=$('pin').value;if(p){$('f_pin2').value=p;$('f_pin').value=p}
-  document.querySelector('nav button[data-v=farm]').click();setTimeout(()=>{const t=$('fMulti');t&&t.scrollIntoView({behavior:'smooth',block:'start'})},150)});
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
   state.view=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
   ['write','sum','farm','cfg'].forEach(v=>$('v-'+v).hidden=v!==state.view);render();}));
@@ -588,7 +564,7 @@ $('dept').addEventListener('change',()=>{LS.set('wp.myDept',$('dept').value);fil
 $('autoNotice').addEventListener('click',async()=>{
   if(!cfg.api)return toast('서버(구글 시트)를 연결해야 기상청·농어촌공사 자료를 불러올 수 있습니다.');
   const b=$('autoNotice');b.disabled=true;b.textContent='불러오는 중…(처음 1회는 평년값 계산으로 1분 내외)';
-  try{const j=await remote.call({action:'notice',pin:cfg.adminPin||$('pin').value});
+  try{const j=await remote.call({action:'notice',pin:cfg.adminPin});
     const old=$('plan').value.split('\n');let i=0,inBlock=false;
     for(;i<old.length;i++){const l=old[i];if(/^-\s*(강우량|저수율|하천)/.test(l)||/^ ·/.test(l)&&inBlock){inBlock=true;continue}if(/^-/.test(l)||!inBlock&&l.trim())break}
     const rest=old.slice(i).join('\n').trim();
@@ -597,14 +573,14 @@ $('autoNotice').addEventListener('click',async()=>{
 $('autoWx').addEventListener('click',async()=>{
   if(!cfg.api&&!cfg.hrfcoKey)return toast('서버(기상청) 연결 또는 [설정]의 홍수통제소 키가 필요합니다.');
   const b=$('autoWx');b.disabled=true;b.textContent='불러오는 중…';const msg=[];
-  try{if(cfg.api){try{const j=await remote.call({action:'weather',week:state.week,pin:cfg.adminPin||$('pin').value});j.days.forEach((v,i)=>$('day'+i).value=v)}catch(e){msg.push('기상예보 실패: '+e.message)}}
+  try{if(cfg.api){try{const j=await remote.call({action:'weather',week:state.week,pin:cfg.adminPin});j.days.forEach((v,i)=>$('day'+i).value=v)}catch(e){msg.push('기상예보 실패: '+e.message)}}
     if(cfg.hrfcoKey){try{$('plan').value=(await riverLines()).join('\n')}catch(e){msg.push('하천 실패: '+e.message)}}
     toast(msg.length?msg.join(' / '):'불러왔습니다. 확인 후 저장하세요.')}
   finally{b.disabled=false;b.textContent='기상예보·하천 자동 불러오기'}});
 $('save').addEventListener('click',async()=>{
   const id=$('dept').value,e={plan:$('plan').value,days:[0,1,2,3,4].map(i=>$('day'+i).value),by:$('by').value.trim(),at:Date.now()};
   LS.set('wp.by',e.by);LS.set('wp.myDept',id);$('save').disabled=true;
-  try{state.data=await store().save(state.week,id,e,cfg.rows.find(r=>r.id===id)?.type==='관리'?(cfg.adminPin||$('pin').value):$('pin').value)||state.data;toast('저장되었습니다.');render()}
+  try{state.data=await store().save(state.week,id,e,cfg.rows.find(r=>r.id===id)?.type==='관리'?cfg.adminPin:'')||state.data;toast('저장되었습니다.');render()}
   catch(err){toast('저장 실패: '+err.message)}finally{$('save').disabled=false}});
 $('loadPrev').addEventListener('click',async()=>{
   try{const p=await store().load(ymd(add(parse(state.week),-7)));const e=p?.[$('dept').value];if(!filled(e))return toast('지난주 작성 내용이 없습니다.');
@@ -649,7 +625,6 @@ $('nag').addEventListener('click',async()=>{const t=nagText(),ua=navigator.userA
     if(/iPhone|iPad|iPod/i.test(ua)&&window===top){await copyText(t);toast('독촉문을 복사했습니다. 카톡방에서 붙여넣기 하세요.');setTimeout(()=>location.href='kakaotalk://',400);return}
     const ok=await copyText(t);showText(ok?'독촉문 복사됨 · PC 카톡방에 붙여넣기(Ctrl+V)':'독촉 메시지(복사해서 카톡방에 붙여넣기)',t)}
   catch(e){showText('독촉 메시지(복사해서 카톡방에 붙여넣기)',t)}});
-$('copy').addEventListener('click',()=>showText('주간업무계획 텍스트',asText()));
 $('dlgClose').addEventListener('click',()=>$('dlg').close());
 $('dlgCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('dlgB').textContent);toast('복사했습니다.')}catch(e){toast('길게 눌러 직접 복사하세요.')}});
 $('rowsCfg').addEventListener('click',e=>{const i=e.target.dataset.del;if(i!==undefined){collectRows();cfg.rows.splice(+i,1);renderCfg()}});
@@ -661,21 +636,37 @@ $('saveCfg').addEventListener('click',async()=>{
   if(cfg.api){try{const c=await remote.config();cfg.rows=c.rows;cfg.push=c.push||null;if(c.title)cfg.title=c.title;toast('서버에 연결했습니다.')}catch(e){toast('서버 연결 실패: '+e.message)}}else toast('설정을 저장했습니다.');
   LS.set('wp.cfg',cfg);loadWeek()});
 
-$('fWkSave').addEventListener('click',async()=>{const d=cumData();d.weekly=d.weekly||{};const wk={};
-  [...F_MONEY,...F_AREA].forEach(it=>{const v=$('f_w_'+it.id)?.value.trim();if(v)wk[it.id]=v});d.weekly[state.week]=wk;d.at=Date.now();d.by=LS.get('wp.by','');
-  const now=new Date(),r0=rate(ftotal(d,'b'),ftotal(d,'a'));d.months=d.months||{};d.weekRates=d.weekRates||{};
+
+/* ---------- 농지은행사업 입력(부서 작성 탭 · 당해 목표·누계 실적·금주 계획) ---------- */
+function fiData(){const d=JSON.parse(JSON.stringify(state.farm||{}));d.vals=d.vals||{};
+  F_ALL.filter(i=>!i.kids).forEach(i=>{const o=d.vals[i.id]||{};['a','b'].forEach(k=>{const x=$(`fi_${k}_${i.id}`);if(!x)return;const v=x.value.trim();if(v)o[k]=v;else delete o[k]});if(Object.keys(o).length)d.vals[i.id]=o;else delete d.vals[i.id]});return d}
+function fiRates(){const d=fiData();const set=(id,r)=>{const e=$('fir_'+id);if(e){e.textContent=fmt1(r)+'%';e.className=r>=100?'ok':''}};
+  set('_t',rate(ftotal(d,'b'),ftotal(d,'a')));F_TOP.forEach(it=>set(it.id,rate(fval(d,it,'b'),fval(d,it,'a'))))}
+function renderFarmIn(){const d=state.farm||{},y=fyear(),wk=fweekly(d);
+  $('fiNote').innerHTML=`<b>${y}년</b> 목표와 <b>금주까지 누계 실적</b>을 넣으세요(단위 백만원, 면적 항목은 ha). 사업별 금주 계획을 비워 두면 "없음"으로 나갑니다.`;
+  const pair=it=>`<div class="fig"><label>목표<input id="fi_a_${it.id}" inputmode="decimal" value="${esc(d.vals?.[it.id]?.a??'')}"></label><label>누계 실적<input id="fi_b_${it.id}" inputmode="decimal" value="${esc(d.vals?.[it.id]?.b??'')}"></label></div>`;
+  $('fiRows').innerHTML=`<div class="firow tot"><div class="fih"><b>사업비 계</b><em id="fir__t"></em></div></div>`+F_TOP.map(it=>`<div class="firow"><div class="fih"><b>${esc(it.n)}${it.note?` <small class="note">(${esc(it.note)})</small>`:''}</b><em id="fir_${it.id}"></em></div>
+    ${it.kids?it.kids.map(k=>`<div class="fik"><span>${esc(k.n.replace(/\s+/g,''))}</span>${pair(k)}</div>`).join(''):`<div class="fik">${pair(it)}</div>`}
+    <textarea id="fi_w_${it.id}" rows="1" placeholder="금주 계획 (없으면 비워 두세요)" aria-label="${esc(it.n)} 금주 계획">${esc(wk[it.id]||'')}</textarea></div>`).join('');
+  $('fi_memo').value=d.memo||'';$('fi_by').value=d.by||LS.get('wp.by','');
+  $('fiSaved').textContent=wk&&d.weekly?.[state.week]?`이번 주 저장됨 · 마지막 저장 ${d.at?new Date(d.at).toLocaleString('ko-KR'):''} ${d.by||''}`:'이번 주는 아직 저장하지 않았습니다.';
+  $('fiRows').querySelectorAll('input').forEach(x=>x.addEventListener('input',fiRates));fiRates()}
+$('fiSave').addEventListener('click',async()=>{const d=fiData();d.memo=$('fi_memo').value;d.by=$('fi_by').value.trim();d.at=Date.now();LS.set('wp.by',d.by);
+  d.weekly=Object.assign({},d.weekly||{});const wk={};F_TOP.forEach(it=>{const v=$('fi_w_'+it.id)?.value.trim();if(v)wk[it.id]=v});d.weekly[state.week]=wk;
+  const now=new Date(),r0=rate(ftotal(d,'b'),ftotal(d,'a'));d.months=Object.assign({},d.months||{});d.weekRates=Object.assign({},d.weekRates||{});d.itemMonths=Object.assign({},d.itemMonths||{});
   if(r0!=null){d.weekRates[state.week]=Math.round(r0*10)/10;if(fyear()===now.getFullYear())d.months[now.getMonth()+1]=String(Math.round(r0*10)/10)}
-  const b=$('fWkSave');b.disabled=true;try{state.farm=await farmStore.save(fyear(),d,cfg.adminPin||$('f_pin2').value||$('f_pin').value)||d;toast('실적과 금주 계획을 저장했습니다.');renderFarm();renderHead()}catch(e){toast('저장 실패: '+e.message+(cfg.api?' (농지은행관리부 PIN 확인)':''))}finally{b.disabled=false}});
-function drawIm(){const id=$('fImSel').value,m=state.imTmp?.[id]||{};state.imCur=id;
-  $('fItemMonths').innerHTML=[...Array(12)].map((_,i)=>`<label>${i+1}월<input id="f_im${i+1}" inputmode="decimal" value="${esc(m[i+1]??'')}"></label>`).join('')}
-function imSync(){const id=state.imCur;if(!id||!$('f_im1'))return;const m={};for(let i=1;i<=12;i++){const v=$('f_im'+i).value.trim();if(v)m[i]=v}state.imTmp[id]=m}
-$('fImSel').addEventListener('change',()=>{imSync();drawIm()});
-$('fPng').addEventListener('click',async()=>{try{const blob=await multiPNG(),name=`농지은행 사업별 실적 ${state.week.slice(5).replace('-','')}.png`,f=new File([blob],name,{type:'image/png'});
-  if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f],title:'농지은행 사업별 실적'});else if(window===top)download(blob,name);else toast('미리보기 화면에서는 파일 저장이 막혀 있습니다. 배포한 앱에서 동작합니다.')}
-  catch(e){if(e.name!=='AbortError')toast('이미지 만들기 실패: '+e.message)}});
-$('f_save').addEventListener('click',async()=>{const d=collectFarm();$('f_save').disabled=true;
-  try{state.farm=await farmStore.save(fyear(),d,cfg.adminPin||$('f_pin').value)||d;toast('농지은행 실적을 저장했습니다.');renderFarm()}
-  catch(e){toast('저장 실패: '+e.message)}finally{$('f_save').disabled=false}});
+  if(fyear()===now.getFullYear())F_TOP.forEach(it=>{const r=rate(fval(d,it,'b'),fval(d,it,'a'));if(r!=null)d.itemMonths[it.id]=Object.assign({},d.itemMonths[it.id]||{},{[now.getMonth()+1]:String(Math.round(r*10)/10)})});
+  const b=$('fiSave');b.disabled=true;LS.set('wp.myDept','farm');
+  try{state.farm=await farmStore.save(fyear(),d,'')||d;if(cfg.api)LS.set('wp.c.farm.'+fyear(),state.farm);toast('농지은행 실적과 금주 계획을 저장했습니다.');state.dirty=false;renderHead();renderFarmIn()}
+  catch(e){toast('저장 실패: '+e.message)}finally{b.disabled=false}});
+/* 설정 탭: 만든 사람(취합 담당 PIN 확인된 휴대폰)만. 맨 아래 버전 글자를 5번 누르면 PIN 확인 */
+{let n=0,t=0;$('ver').addEventListener('click',async()=>{const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n<5)return;n=0;
+  if(isOwner())return toast('이미 관리자 권한이 있습니다.');
+  const pin=prompt('관리자 확인: 취합 담당 PIN을 입력하세요');if(!pin)return;
+  try{await remote.call({action:'auth',pin});LS.set('wp.owner',1);cfg.adminPin=pin;LS.set('wp.cfg',cfg);toast('관리자 권한이 켜졌습니다. [설정] 탭이 보입니다.');render()}
+  catch(e){toast('확인 실패: '+e.message)}})}
+$('ownerOff').addEventListener('click',()=>{if(!confirm('이 휴대폰의 관리자 권한을 끌까요? [설정] 탭과 취합 담당 행이 숨겨집니다.'))return;
+  LS.set('wp.owner',0);cfg.adminPin='';LS.set('wp.cfg',cfg);state.view='write';document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v==='write'));['write','sum','farm','cfg'].forEach(v=>$('v-'+v).hidden=v!=='write');render()});
 
 /* ---------- 하천 수위·유량(홍수통제소 Open API, 브라우저에서 직접 조회) ---------- */
 const RIV_DEF='팔등지구, 36.400, 128.330, 2009618, 35.8, , 위천, , 팔등교 상류 170m\n신하1지구, 36.465, 128.330, 2009618, 35.6, , 위천, , 팔등교 하류 2km\n단북지구, 36.380, 128.400, 2009618, 38.65, , 위천, , 위천교(서산영덕고속도로) 하류 680m';
