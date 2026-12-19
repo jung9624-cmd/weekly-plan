@@ -150,7 +150,7 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
     <div class="btns">
       <button class="btn p" id="save">저장·제출</button>
       <button class="btn" id="loadPrev">지난주 내용 불러오기</button>
-      <button class="btn" id="autoNotice" hidden>강우량·저수율 자동 불러오기</button><button class="btn" id="autoWx" hidden>기상예보·하천 자동 불러오기</button>
+      <button class="btn" id="autoNotice" hidden>강우량·저수율 자동 불러오기</button><button class="btn" id="autoWx" hidden>기상예보·하천 자동 불러오기</button><button class="btn p" id="goFarm" hidden>🌾 농지은행 사업별 실적·금주 계획 입력하기</button>
     </div>
     <div class="meta" id="saved"></div>
   </section>
@@ -285,7 +285,10 @@ const store=()=>cfg.api?remote:local;
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
 const filled=e=>e&&((e.plan||'').trim()||(e.days||[]).some(x=>(x||'').trim()));
 const depts=()=>cfg.rows.filter(r=>r.type==='부서');
-const missing=()=>depts().filter(r=>!filled(state.data[r.id]));
+const farmDone=()=>!!(state.farm&&state.farm.weekly&&state.farm.weekly[state.week]);
+/* 제출 현황 대상: 각 부서 + 농지은행 사업(사업별 실적·금주 계획 저장 여부) */
+const units=()=>[...depts().map(r=>({id:r.id,name:r.name,done:!!filled(state.data[r.id])})),...(depts().some(r=>/농지은행/.test(r.name))?[{id:'farm',name:'농지은행 사업',done:farmDone()}]:[])];
+const missing=()=>units().filter(u=>!u.done);
 
 function renderHead(){
   $('title').textContent='의성군위지사 주간회의';
@@ -294,7 +297,7 @@ function renderHead(){
   const h=Math.floor(Math.abs(left)/36e5),mi=Math.floor(Math.abs(left)%36e5/6e4);
   $('dl').className='dl'+(left<0&&miss.length?' late':'');
   $('dl').innerHTML=`<div><div class="note">작성 마감 ${dl.getMonth()+1}/${dl.getDate()}(금) 11:00</div><div class="big">${left>0?`${Math.floor(h/24)?Math.floor(h/24)+'일 ':''}${h%24}시간 ${mi}분 남음`:'마감 지남'}</div></div>
-  <div style="flex:1"><div class="note">제출 현황 ${depts().length-miss.length}/${depts().length}</div><div class="chips">${depts().map(r=>`<span class="chip ${filled(state.data[r.id])?'yes':'no'}">${esc(one(r.name))} ${filled(state.data[r.id])?'완료':'미작성'}</span>`).join('')}</div></div>`;
+  <div style="flex:1"><div class="note">제출 현황 ${units().length-miss.length}/${units().length}</div><div class="chips">${units().map(u=>`<span class="chip ${u.done?'yes':'no'}">${esc(one(u.name))} ${u.done?'완료':'미작성'}</span>`).join('')}</div></div>`;
 }
 function renderWrite(){
   const sel=$('dept'),cur=sel.value||LS.get('wp.myDept','');
@@ -305,7 +308,7 @@ function renderWrite(){
   $('days').innerHTML=labels.map((l,i)=>`<div><label for="day${i}">${l}</label><textarea id="day${i}"></textarea></div>`).join('');
   fillForm();
 }
-function autoBtn(){pushUI();$('autoNotice').hidden=$('dept').value!=='notice';$('autoWx').hidden=$('dept').value!=='wx'}
+function autoBtn(){pushUI();$('autoNotice').hidden=$('dept').value!=='notice';$('autoWx').hidden=$('dept').value!=='wx';const r=cfg.rows.find(x=>x.id===$('dept').value);$('goFarm').hidden=!(r&&/농지은행/.test(r.name))}
 function fillForm(){
   autoBtn();
   const e=state.data[$('dept').value]||{};
@@ -572,6 +575,8 @@ function farmSheet(X){
 }
 
 /* ---------- 이벤트 ---------- */
+$('goFarm').addEventListener('click',()=>{const p=$('pin').value;if(p){$('f_pin2').value=p;$('f_pin').value=p}
+  document.querySelector('nav button[data-v=farm]').click();setTimeout(()=>{const t=$('fMulti');t&&t.scrollIntoView({behavior:'smooth',block:'start'})},150)});
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
   state.view=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
   ['write','sum','farm','cfg'].forEach(v=>$('v-'+v).hidden=v!==state.view);render();}));
@@ -658,7 +663,7 @@ $('fWkSave').addEventListener('click',async()=>{const d=cumData();d.weekly=d.wee
   [...F_MONEY,...F_AREA].forEach(it=>{const v=$('f_w_'+it.id)?.value.trim();if(v)wk[it.id]=v});d.weekly[state.week]=wk;d.at=Date.now();d.by=LS.get('wp.by','');
   const now=new Date(),r0=rate(ftotal(d,'b'),ftotal(d,'a'));d.months=d.months||{};d.weekRates=d.weekRates||{};
   if(r0!=null){d.weekRates[state.week]=Math.round(r0*10)/10;if(fyear()===now.getFullYear())d.months[now.getMonth()+1]=String(Math.round(r0*10)/10)}
-  const b=$('fWkSave');b.disabled=true;try{state.farm=await farmStore.save(fyear(),d,cfg.adminPin||$('f_pin2').value||$('f_pin').value)||d;toast('실적과 금주 계획을 저장했습니다.');renderFarm()}catch(e){toast('저장 실패: '+e.message+(cfg.api?' (농지은행관리부 PIN 확인)':''))}finally{b.disabled=false}});
+  const b=$('fWkSave');b.disabled=true;try{state.farm=await farmStore.save(fyear(),d,cfg.adminPin||$('f_pin2').value||$('f_pin').value)||d;toast('실적과 금주 계획을 저장했습니다.');renderFarm();renderHead()}catch(e){toast('저장 실패: '+e.message+(cfg.api?' (농지은행관리부 PIN 확인)':''))}finally{b.disabled=false}});
 function drawIm(){const id=$('fImSel').value,m=state.imTmp?.[id]||{};state.imCur=id;
   $('fItemMonths').innerHTML=[...Array(12)].map((_,i)=>`<label>${i+1}월<input id="f_im${i+1}" inputmode="decimal" value="${esc(m[i+1]??'')}"></label>`).join('')}
 function imSync(){const id=state.imCur;if(!id||!$('f_im1'))return;const m={};for(let i=1;i<=12;i++){const v=$('f_im'+i).value.trim();if(v)m[i]=v}state.imTmp[id]=m}
