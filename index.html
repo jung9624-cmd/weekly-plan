@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>주간업무계획 취합</title>
+<title>의성군위지사 주간회의</title>
 <meta name="claude:search" content="부서별·요일별 주간업무계획을 휴대폰에서 작성하고, 취합 담당자가 한 장의 표로 모아 엑셀·PDF로 저장하거나 메일·카카오톡으로 공유하는 업무 앱입니다. 금요일 마감 전 미작성 부서를 표시하고 독촉 메시지를 보낼 수 있습니다. 주간회의 자료 취합 도구, 업무계획 제출 양식.">
 <meta name="theme-color" content="#0b4ea2">
 <link rel="manifest" href="manifest.json">
@@ -86,6 +86,7 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
 .brow .t{height:9px;background:var(--line);border-radius:5px;position:relative;overflow:hidden;margin:4px 0 2px}.brow.tot .t{height:13px}
 .brow .t i{position:absolute;inset:0 auto 0 0;background:var(--pri);border-radius:5px}.brow .t i.over{background:var(--ok)}
 .brow .sub{font-size:12px;color:var(--mute)}
+.cums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:6px}.cum{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:600;color:var(--pri);margin:0}.cum input{padding:8px 10px;font-size:16px;text-align:right;border-color:var(--pri)}
 .brow textarea.wp{min-height:40px;margin-top:6px;padding:8px 10px;resize:none;overflow:hidden}.multi svg{display:block;height:auto}
 .wt{min-width:0;margin-bottom:16px}.wt td,.wt th{text-align:right;white-space:nowrap}.wt td:first-child{text-align:left}
 .wrow{padding:8px 0;border-bottom:1px solid var(--line)}.wh{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -120,7 +121,7 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
 <body>
 <header>
   <div class="top">
-    <h1 id="title">주간 업무계획</h1>
+    <h1 id="title">의성군위지사 주간회의</h1>
     <div class="wk"><button id="prev" aria-label="이전 주">‹</button><b id="wkLabel"></b><button id="next" aria-label="다음 주">›</button></div>
   </div>
   <nav role="tablist">
@@ -137,6 +138,7 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
   <section id="v-write">
     <label for="dept">작성 부서</label>
     <select id="dept"></select>
+    <div class="btns" id="pushBox" hidden><button class="btn" id="pushBtn">🔔 이 휴대폰으로 작성 알림 받기</button><span class="note" id="pushSt"></span></div>
     <div id="pinBox"><label for="pin">부서 비밀번호(PIN)</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"></div>
     <label for="plan">금주 계획</label>
     <p class="hint" id="micHint" hidden style="font-size:13px;color:var(--mut,#667);margin:4px 0 8px">이 브라우저는 🎤 음성입력을 지원하지 않아요. 키보드의 마이크 버튼을 쓰세요(크롬 권장).</p>
@@ -148,7 +150,7 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
     <div class="btns">
       <button class="btn p" id="save">저장·제출</button>
       <button class="btn" id="loadPrev">지난주 내용 불러오기</button>
-      <button class="btn" id="autoNotice" hidden>강우량·저수율·하천 자동 불러오기</button>
+      <button class="btn" id="autoNotice" hidden>강우량·저수율 자동 불러오기</button><button class="btn" id="autoWx" hidden>기상예보·하천 자동 불러오기</button>
     </div>
     <div class="meta" id="saved"></div>
   </section>
@@ -172,23 +174,21 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
       <div id="fChart"></div>
       <div class="legend" id="fLegend"></div>
     </div>
-    <div class="fsec"><h3>주간 추이(경북본부 평균 대비)</h3><div class="scroll" id="fWeeks"></div></div>
+    <div class="fsec"><h3>주간 추이(목표 대비 실적율)</h3><div class="scroll" id="fWeeks"></div></div>
     <div class="fsec"><div class="wh"><h3>사업별 목표 대비 실적</h3><button class="btn" id="fPng">한 컷 이미지 저장·공유</button></div>
-      <p class="note">막대 끝이 목표(100%)입니다. 사업마다 아래 칸에 금주 계획을 적고 [금주 계획 저장]을 누르세요. 비워 두면 "없음"으로 나갑니다.</p>
+      <p class="note">막대 끝이 목표(100%)입니다. 사업마다 <b>금주까지 누계 실적</b>을 넣으면 실적율이 바로 계산됩니다. 금주 계획도 적고 [실적·금주 계획 저장]을 누르세요(계획을 비우면 "없음").</p>
       <div class="multi" id="fMulti"></div>
-      <div class="btns"><button class="btn p" id="fWkSave">금주 계획 저장</button></div></div>
+      <div id="fPinBox2" hidden><label for="f_pin2">농지은행관리부 PIN</label><input id="f_pin2" type="password" inputmode="numeric" autocomplete="off"></div><div class="btns"><button class="btn p" id="fWkSave">실적·금주 계획 저장</button></div></div>
 <div id="fBars" hidden></div>
     <details id="fEdit">
       <summary>실적 입력·수정 (농지은행관리부)</summary>
       <p class="note">단위: 백만원(면적 항목은 ha). 하위 항목이 있는 사업은 합계가 자동 계산됩니다.</p>
       <div id="fItems"></div>
-      <label for="f_bench">경북본부 전년도 최종 평균 실적율(%)</label>
-      <input id="f_bench" inputmode="decimal" placeholder="예: 95.2">
-      <details><summary>경북본부 전년도 사업별 평균 실적율(%)</summary><div class="mgrid" id="fItemBench"></div></details>
-      <details><summary>사업별 월별 실적율(지난 달 값 입력)</summary><select id="fImSel" aria-label="사업 선택"></select><div class="mgrid" id="fItemMonths" style="margin-top:8px"></div><p class="note">저장할 때 이번 달 값은 자동 기록됩니다.</p></details>
+      <input id="f_bench" type="hidden"><div id="fItemBench" hidden></div>
+      <details hidden><summary>사업별 월별 실적율(지난 달 값 입력)</summary><select id="fImSel" aria-label="사업 선택"></select><div class="mgrid" id="fItemMonths" style="margin-top:8px"></div><p class="note">저장할 때 이번 달 값은 자동 기록됩니다.</p></details>
       <label>지사 월별 누계 실적율(%) <span class="note">· 저장할 때 이번 달 값이 자동 입력됩니다</span></label>
       <div class="mgrid" id="fMonths"></div>
-      <details><summary>경북본부 전년도 월별 평균 실적율(선택)</summary><div class="mgrid" id="fBenchMonths"></div></details>
+      <div id="fBenchMonths" hidden></div>
       <label for="f_memo">주요 실적(표 아래 ○ 항목)</label>
       <textarea id="f_memo" placeholder="○농지규모화 매매계약 체결(○○○ 외 5건, 168,010천원)"></textarea>
       <div id="fPinBox"><label for="f_pin">농지은행관리부 PIN</label><input id="f_pin" type="password" inputmode="numeric" autocomplete="off"></div>
@@ -237,6 +237,7 @@ orch_buy:{a:'1164',b:'623',prev:'1343'},orch_rent:{a:'32',b:'40',prev:'0'},pensi
 stock:{a:'58',b:'46',prev:'26'},retire:{a:'20',b:'11',prev:'21'},trust:{a:'303',b:'754',prev:'567'}},months:{},benchMonths:{},bench:'',
 memo:'○농지이양은퇴직불 계약체결(김낙향 외 4인, 2.6ha)\n○농지규모화 매매계약 체결(박명수 외 5건, 168,010천원)\n○과원규모화 매매계약 체결(김직자 외 5건, 275,480천원)',weekly:{},weekRates:{}};
 var SAMPLE_WEEK='2026-12-21',SAMPLE={
+wx:{plan:"[하천] 12/18 08시 기준 · 유속은 추정(예시)\n팔등지구 (수위 1.42m, 유속 0.38m/s)\n신하1지구 (수위 1.15m, 유속 0.31m/s)\n단북지구 (수위 0.62m, 유속 0.22m/s)",days:["☀️ 맑음\n-7 / 5℃\n바람 2.4m/s\n강수 0㎜","⛅ 구름많음\n-5 / 6℃\n바람 1.8m/s\n강수 0㎜","🌧️ 비\n-1 / 7℃\n바람 3.1m/s\n강수 4.5㎜","☁️ 흐림\n-3 / 4℃\n바람 -\n강수확률 30%","☀️ 맑음\n-8 / 3℃\n바람 -\n강수확률 10%"],by:'자동입력',at:1797600000000},
 notice:{plan:"- 강우량 : 년950.3㎜, 금월(12월) 110.0㎜\n ※전년(~12/14) : 년964.3㎜, 월8.1㎜\n ※평년(~12/14) : 년1,124.6㎜, 월20.4㎜\n- 저수율 : 56.8%(전주40.0%),\n금봉32.6(17.0), 사곡40.5(29.5), 가음61.6(42.1), \n조성61.1(45.7), 개천100.0(74.4)",days:["","","","-주요 부서장 전보 발표",""],by:"취합담당",at:1766000000000},
 d1:{plan:"-자체고객만족도 조사 완료(1점): 농지은행, 농촌용수, 생산기반, 활력증진\n-하반기 자체청렴도 조사 완료(4점): 농지은행, 사용허가, 건설공사, 보상, 계약관리\n-정치후원금 안내(현재 20명)\n-소유권목표 확정: 7ha(현재실적 8.9ha)",days:["","-계약 준공대가 지급(계속)","","",""],by:"",at:1766000000000},
 d2:{plan:"① 양수장시설개선:\n   -(단북, 신하1, 팔등): 토목공사 준비\n   -(낙정) 시행계획 승인신청 협의\n②과실전문 -(초전) : 인계인수 준비\n   -(괴산) : 연도말 준공검사\n   -(하) : 연도말 준공검사\n   -(실업, 감계, 신계): 세부설계 중\n③취약지역(시공중) -(비봉1리) : 연도말 준공검사\n   -(대리1리) : 연도말 준공검사\n   -(생송1리) : 연도말 준공검사\n④취약지역(기본계획): '25년착수(덕지3,장2): 시행계획승인준비\n   '26년착수(용봉, 금곡2): 기본계획\n⑤농촌중심지(의성읍): -건축물 철거공사중 / S/W 추진중\n⑥기초생활(봉양면, 금성면): 세부설계중, S/W 추진중",days:["","","","",""],by:"",at:1766000000000},
@@ -247,8 +248,9 @@ d4:{plan:"① 농촌중심지(군위읍): 공사 중지(BF인증 협의 중), �
 const $=id=>document.getElementById(id);
 const DOW=['월','화','수','목','금'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const DEF_ROWS=[{id:'notice',name:'공지사항',type:'관리'},{id:'d1',name:'농지은행\n관리부',type:'부서'},{id:'d2',name:'농어촌\n사업부',type:'부서'},{id:'d3',name:'수자원\n관리부',type:'부서'},{id:'d4',name:'군위지부',type:'부서'},{id:'future',name:'향후 계획',type:'관리'}];
+const DEF_ROWS=[{id:'wx',name:'기상예보',type:'관리'},{id:'notice',name:'공지사항',type:'관리'},{id:'d1',name:'농지은행\n관리부',type:'부서'},{id:'d2',name:'농어촌\n사업부',type:'부서'},{id:'d3',name:'수자원\n관리부',type:'부서'},{id:'d4',name:'군위지부',type:'부서'},{id:'future',name:'향후 계획',type:'관리'}];
 let cfg=Object.assign({api:'',title:'주간 업무계획',rows:DEF_ROWS,adminPin:''},LS.get('wp.cfg',{}));
+if(!cfg.api&&!cfg.rows.some(r=>r.id==='wx'))cfg.rows=[{id:'wx',name:'기상예보',type:'관리'},...cfg.rows];
 let state={view:'write',week:null,data:{},prev:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const one=s=>String(s).replace(/\s*\n\s*/g,'');
@@ -282,7 +284,7 @@ const depts=()=>cfg.rows.filter(r=>r.type==='부서');
 const missing=()=>depts().filter(r=>!filled(state.data[r.id]));
 
 function renderHead(){
-  $('title').textContent=cfg.title;
+  $('title').textContent='의성군위지사 주간회의';
   const m=parse(state.week);$('wkLabel').textContent=`${m.getFullYear()}. ${md(m)} ~ ${md(add(m,4))}`;
   const dl=deadline(state.week),now=new Date(),left=dl-now,miss=missing();
   const h=Math.floor(Math.abs(left)/36e5),mi=Math.floor(Math.abs(left)%36e5/6e4);
@@ -299,7 +301,7 @@ function renderWrite(){
   $('days').innerHTML=labels.map((l,i)=>`<div><label for="day${i}">${l}</label><textarea id="day${i}"></textarea></div>`).join('');
   fillForm();
 }
-function autoBtn(){$('autoNotice').hidden=$('dept').value!=='notice'}
+function autoBtn(){pushUI();$('autoNotice').hidden=$('dept').value!=='notice';$('autoWx').hidden=$('dept').value!=='wx'}
 function fillForm(){
   autoBtn();
   const e=state.data[$('dept').value]||{};
@@ -330,7 +332,7 @@ function asText(){
   let s=`[${cfg.title}] ${m.getFullYear()}. ${md(m)} ~ ${md(add(m,4))}\n`;
   for(const r of cfg.rows){const e=state.data[r.id]||{};if(!filled(e))continue;
     s+=`\n■ ${one(r.name)}\n`;if((e.plan||'').trim())s+=e.plan.trim()+'\n';
-    (e.days||[]).forEach((v,i)=>{if((v||'').trim())s+=`  ▸${L[i]} ${v.trim()}\n`});}
+    (e.days||[]).forEach((v,i)=>{if((v||'').trim())s+=`  ▸${L[i]} ${r.id==='wx'?v.trim().replace(/\n/g,' · '):v.trim()}\n`});}
   const fs=farmText();if(fs)s+=`\n■ 농지은행 실적\n${fs}\n`;
   const miss=missing();if(miss.length)s+=`\n※ 미작성: ${miss.map(r=>one(r.name)).join(', ')}`;
   return s;
@@ -413,8 +415,8 @@ const farmStore={
 async function loadFarm(){try{state.farm=await farmStore.load(fyear())||{}}catch(e){state.farm={}}}
 
 function chartSVG(d,W=640,H=280,print=false){
-  const m=fmonths(d),bm={};for(let i=1;i<=12;i++){const v=num(d.benchMonths?.[i]);if(v!=null)bm[i]=v}
-  const bench=num(d.bench),vals=[...Object.values(m),...Object.values(bm),bench??0,100];
+  const m=fmonths(d),bm={};
+  const bench=null,vals=[...Object.values(m),...Object.values(bm),bench??0,100];
   const top=Math.max(110,Math.ceil(Math.max(...vals)/10)*10+10);
   const L=40,R=12,T=14,B=28,x=i=>L+(i-0.5)*(W-L-R)/12,y=v=>T+(1-v/top)*(H-T-B);
   const ink=print?'#000':'currentColor',grid=print?'#bbb':'var(--line)',pri='#0b4ea2',acc='#c4361c',gray=print?'#777':'var(--mute)';
@@ -423,6 +425,7 @@ function chartSVG(d,W=640,H=280,print=false){
   const path=o=>{const ks=Object.keys(o).map(Number).sort((a,b)=>a-b);return ks.map((k,j)=>`${j?'L':'M'}${x(k).toFixed(1)},${y(o[k]).toFixed(1)}`).join('')};
   if(Object.keys(bm).length)g+=`<path d="${path(bm)}" fill="none" stroke="${gray}" stroke-width="2"/>`;
   if(bench!=null)g+=`<line x1="${L}" x2="${W-R}" y1="${y(bench)}" y2="${y(bench)}" stroke="${acc}" stroke-width="2" stroke-dasharray="6 4"/><text x="${L+6}" y="${y(bench)-6}" text-anchor="start" font-size="12" font-weight="700" fill="${acc}">경북본부 전년 ${fmt1(bench)}%</text>`;
+  g+=`<line x1="${L}" x2="${W-R}" y1="${y(100)}" y2="${y(100)}" stroke="#1b7f4b" stroke-width="2" stroke-dasharray="6 4"/><text x="${L+6}" y="${y(100)-6}" font-size="12" font-weight="700" fill="#1b7f4b">목표 100%</text>`;
   g+=`<path d="${path(m)}" fill="none" stroke="${pri}" stroke-width="3"/>`;
   for(const k in m)g+=`<circle cx="${x(k)}" cy="${y(m[k])}" r="4" fill="${pri}"/><text x="${x(k)}" y="${y(m[k])-9}" text-anchor="middle" font-size="11" font-weight="700" fill="${print?'#000':pri}">${fmt1(m[k])}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 실적율 그래프" style="color:var(--ink)">${g}</svg>`;
@@ -430,10 +433,10 @@ function chartSVG(d,W=640,H=280,print=false){
 function renderFarm(){
   const d=state.farm||{},y=fyear(),A=ftotal(d,'a'),Bv=ftotal(d,'b'),r=rate(Bv,A),bench=num(d.bench);
   $('fTitle').textContent=`${y}년 농지은행 사업비 실적율`;
-  $('fKpi').innerHTML=`<div><b style="color:#0b4ea2">${fmt1(r)}%</b><span>지사 누계(목표 ${fmt0(A)} / 실적 ${fmt0(Bv)}백만원)</span></div><div><b style="color:#c4361c">${bench==null?'-':fmt1(bench)+'%'}</b><span>경북본부 전년 최종 평균</span></div>${r!=null&&bench?`<div><b style="color:${r>=bench?'var(--ok)':'var(--warn)'}">${fmt1(r/bench*100)}%</b><span>경북본부 평균 대비 수준(${r>=bench?'+':''}${fmt1(r-bench)}%p)</span></div>`:''}`;
-  {const ws=fweeks(d).slice(-8).reverse();$('fWeeks').innerHTML=ws.length?`<table class="wt"><thead><tr><th>주차(월요일)</th><th>실적율</th><th>평균 대비</th><th>전주 대비</th></tr></thead><tbody>${ws.map(w=>`<tr><td>${esc(w.wk.slice(5).replace('-','.'))}주</td><td>${fmt1(w.r)}%</td><td>${w.lv==null?'-':fmt1(w.lv)+'%'}</td><td>${w.chg==null?'-':(w.chg>=0?'+':'')+fmt1(w.chg)+'%p'}</td></tr>`).join('')}</tbody></table>`:'<p class="note">저장할 때마다 그 주의 실적율이 기록됩니다.</p>'}
+  $('fKpi').innerHTML=`<div><b style="color:${r>=100?'var(--ok)':'#0b4ea2'}">${fmt1(r)}%</b><span>목표 대비 실적율</span></div><div><b>${fmt0(Bv)||0}</b><span>누계 실적(백만원)</span></div><div><b>${fmt0(A)||'-'}</b><span>목표(백만원)</span></div><div><b>${A!=null&&Bv!=null?fmt0(Math.max(0,A-Bv)):'-'}</b><span>잔여(백만원)</span></div>`;
+  {const ws=fweeks(d).slice(-8).reverse();$('fWeeks').innerHTML=ws.length?`<table class="wt"><thead><tr><th>주차(월요일)</th><th>실적율</th><th>전주 대비</th></tr></thead><tbody>${ws.map(w=>`<tr><td>${esc(w.wk.slice(5).replace('-','.'))}주</td><td>${fmt1(w.r)}%</td><td>${w.chg==null?'-':(w.chg>=0?'+':'')+fmt1(w.chg)+'%p'}</td></tr>`).join('')}</tbody></table>`:'<p class="note">저장할 때마다 그 주의 실적율이 기록됩니다.</p>'}
   {const w=Math.max(320,$('fChart').clientWidth||640);$('fChart').innerHTML=chartSVG(d,w,Math.round(Math.min(320,w*0.62)))}
-  $('fLegend').innerHTML=`<span><i style="border-color:#0b4ea2"></i>지사 ${y}년 월별 누계</span><span><i style="border-color:#c4361c;border-top-style:dashed"></i>경북본부 ${y-1}년 최종 평균</span>${Object.values(d.benchMonths||{}).some(v=>num(v)!=null)?`<span><i style="border-color:var(--mute)"></i>경북본부 ${y-1}년 월별</span>`:''}`;
+  $('fLegend').innerHTML=`<span><i style="border-color:#0b4ea2"></i>지사 ${y}년 월별 누계 실적율</span><span><i style="border-color:#1b7f4b;border-top-style:dashed"></i>목표(100%)</span>`;
   renderMulti(d);
   $('fBars').innerHTML=[...F_MONEY,...F_AREA].map(it=>{const a=fval(d,it,'a'),b=fval(d,it,'b'),rr=rate(b,a);if(a==null&&b==null)return '';
     return `<div class="bar"><span>${esc(it.n)}${it.note?` <small class="note">(${esc(it.note)})</small>`:''}</span><span class="t"><i class="${rr>=100?'over':''}" style="width:${Math.min(100,Math.max(0,rr||0))}%"></i></span><em>${fmt1(rr)}%</em></div>`}).join('')||'<p class="note">입력된 실적이 없습니다.</p>';
@@ -442,30 +445,29 @@ function renderFarm(){
   $('fItems').innerHTML=`<div class="fitem head"><span>구분</span><span>목표(A)</span><span>실적(B)</span><span>${y-1}실적</span></div>`+[...F_MONEY,...F_AREA].map(i=>row(i)).join('');
   $('f_bench').value=d.bench??'';$('f_memo').value=d.memo||'';
   $('fMonths').innerHTML=[...Array(12)].map((_,i)=>`<label>${i+1}월<input id="f_m${i+1}" inputmode="decimal" value="${esc(d.months?.[i+1]??'')}"></label>`).join('');
-  $('fBenchMonths').innerHTML=[...Array(12)].map((_,i)=>`<label>${i+1}월<input id="f_bm${i+1}" inputmode="decimal" value="${esc(d.benchMonths?.[i+1]??'')}"></label>`).join('');
-  $('fItemBench').innerHTML=F_TOP.map(it=>`<label>${esc(it.n.replace(/\(.*?\)/,''))}<input id="f_ib_${it.id}" inputmode="decimal" value="${esc(d.itemBench?.[it.id]??'')}"></label>`).join('');
+  
+  
   state.imTmp=JSON.parse(JSON.stringify(d.itemMonths||{}));
   $('fImSel').innerHTML=F_TOP.map(it=>`<option value="${it.id}">${esc(it.n)}</option>`).join('');drawIm();
-  $('fPinBox').hidden=!cfg.api;
+  $('fPinBox').hidden=!cfg.api;$('fPinBox2').hidden=!cfg.api;
   $('fSaved').textContent=d.at?`마지막 저장: ${new Date(d.at).toLocaleString('ko-KR')} ${d.by||''}`:'';
 }
 function collectFarm(){
-  const d={vals:{},months:{},benchMonths:{},bench:$('f_bench').value.trim(),memo:$('f_memo').value,by:LS.get('wp.by',''),at:Date.now()};
+  const d={vals:{},months:{},benchMonths:{},bench:'',memo:$('f_memo').value,by:LS.get('wp.by',''),at:Date.now()};
   F_ALL.filter(i=>!i.kids).forEach(i=>{const o={};['a','b','prev'].forEach(k=>{const v=$(`f_${k}_${i.id}`)?.value.trim();if(v)o[k]=v});if(Object.keys(o).length)d.vals[i.id]=o});
   imSync();d.itemMonths=JSON.parse(JSON.stringify(state.imTmp||{}));d.itemBench={};
-  F_TOP.forEach(it=>{const v=$('f_ib_'+it.id)?.value.trim();if(v)d.itemBench[it.id]=v});
   d.weekly=Object.assign({},state.farm?.weekly||{});const wk={};
   [...F_MONEY,...F_AREA].forEach(it=>{const v=$('f_w_'+it.id)?.value.trim();if(v)wk[it.id]=v});d.weekly[state.week]=wk;
-  for(let i=1;i<=12;i++){const v=$('f_m'+i).value.trim(),w=$('f_bm'+i).value.trim();if(v)d.months[i]=v;if(w)d.benchMonths[i]=w}
+  for(let i=1;i<=12;i++){const v=$('f_m'+i).value.trim();if(v)d.months[i]=v}
   const now=new Date(),r0=rate(ftotal(d,'b'),ftotal(d,'a'));if(fyear()===now.getFullYear()&&r0!=null)d.months[now.getMonth()+1]=String(Math.round(r0*10)/10);
   if(fyear()===now.getFullYear())F_TOP.forEach(it=>{const r=rate(fval(d,it,'b'),fval(d,it,'a'));if(r!=null)(d.itemMonths[it.id]??={})[now.getMonth()+1]=String(Math.round(r*10)/10)});
   d.weekRates=Object.assign({},state.farm?.weekRates||{});if(r0!=null)d.weekRates[state.week]=Math.round(r0*10)/10;
   return d}
-/* 주차별 실적율과 경북본부 평균 대비 수준 */
+/* 주차별 실적율 */
 function fweeks(d){const b=num(d.bench),cur=rate(ftotal(d,'b'),ftotal(d,'a')),w=Object.assign({},d.weekRates||{});if(cur!=null&&w[state.week]==null)w[state.week]=Math.round(cur*10)/10;
   const ks=Object.keys(w).filter(k=>k<=state.week).sort();return ks.map((k,i)=>({wk:k,r:w[k],lv:b?w[k]/b*100:null,gap:b!=null?w[k]-b:null,chg:i?w[k]-w[ks[i-1]]:null}))}
 function farmText(){const d=state.farm;if(!fhas(d))return '';const A=ftotal(d,'a'),Bv=ftotal(d,'b'),bench=num(d.bench);
-  return `- 사업비 실적율 ${fmt1(rate(Bv,A))}%(목표 ${fmt0(A)}, 실적 ${fmt0(Bv)}백만원)${bench?`, 경북본부 전년 평균 ${fmt1(bench)}% 대비 ${fmt1(rate(Bv,A)/bench*100)}% 수준`:''}`+(d.memo?.trim()?'\n'+d.memo.trim():'')+(()=>{const wk=fweekly(d),ks=[...F_MONEY,...F_AREA].filter(i=>wk[i.id]);return ks.length?'\n[금주 실적 계획]\n'+ks.map(i=>`- ${i.n}: ${wk[i.id]}`).join('\n'):'\n[금주 실적 계획] 없음'})()}
+  return `- 사업비 실적율 ${fmt1(rate(Bv,A))}%(목표 ${fmt0(A)}, 실적 ${fmt0(Bv)}백만원)`+(d.memo?.trim()?'\n'+d.memo.trim():'')+(()=>{const wk=fweekly(d),ks=[...F_MONEY,...F_AREA].filter(i=>wk[i.id]);return ks.length?'\n[금주 실적 계획]\n'+ks.map(i=>`- ${i.n}: ${wk[i.id]}`).join('\n'):'\n[금주 실적 계획] 없음'})()}
 function farmPrint(){const d=state.farm;if(!fhas(d))return '';const y=fyear();
   const tr=(it,kid)=>{const a=fval(d,it,'a'),b=fval(d,it,'b');return `<tr><td>${kid?'&nbsp;&nbsp;- ':''}${esc(it.n)}</td><td class="num">${fmt0(a)}</td><td class="num">${fmt0(b)}</td><td class="num">${fmt1(rate(b,a))}</td><td class="num">${a!=null&&b!=null?fmt0(a-b):''}</td><td class="num">${fmt0(fval(d,it,'prev'))}</td><td>${esc(it.note||'')}</td></tr>`+(it.kids||[]).map(k=>tr(k,1)).join('')};
   const A=ftotal(d,'a'),Bv=ftotal(d,'b');
@@ -474,9 +476,9 @@ function farmPrint(){const d=state.farm;if(!fhas(d))return '';const y=fyear();
   <tr><td><b>사업비 계</b></td><td class="num"><b>${fmt0(A)}</b></td><td class="num"><b>${fmt0(Bv)}</b></td><td class="num"><b>${fmt1(rate(Bv,A))}</b></td><td class="num">${A!=null&&Bv!=null?fmt0(A-Bv):''}</td><td class="num">${fmt0(ftotal(d,'prev'))}</td><td></td></tr>
   ${[...F_MONEY,...F_AREA].map(i=>tr(i)).join('')}</tbody></table>
   <div style="white-space:pre-wrap;margin:6pt 0">${esc(d.memo||'')}</div>
-  </section><section class="pp pg2"><h2 style="font-size:20px">${y}년 농지은행 사업비 실적율 추이</h2><div style="width:70%;margin:auto">${chartSVG(d,640,260,true)}</div><div style="font-size:8pt">— 지사 ${y}년 월별 누계 실적율 &nbsp; - - 경북본부 ${y-1}년 최종 평균</div>
+  </section><section class="pp pg2"><h2 style="font-size:20px">${y}년 농지은행 사업비 실적율 추이</h2><div style="width:70%;margin:auto">${chartSVG(d,640,260,true)}</div><div style="font-size:8pt">— 지사 ${y}년 월별 누계 실적율 &nbsp; - - 목표 100%</div>
   </section><section class="pp pg2"><div style="width:80%;margin:auto">${barRowsSVG(d,1000,true).svg.replace('<svg ','<svg style="width:100%;height:auto" ')}</div>
-  <table style="width:60%;margin-top:6pt"><thead><tr><th>주차</th><th>실적율(%)</th><th>평균 대비(%)</th><th>전주 대비(%p)</th></tr></thead><tbody>${fweeks(d).slice(-8).map(w=>`<tr><td>${w.wk.slice(5).replace('-','.')}주</td><td class="num">${fmt1(w.r)}</td><td class="num">${fmt1(w.lv)}</td><td class="num">${w.chg==null?'-':fmt1(w.chg)}</td></tr>`).join('')}</tbody></table></section>`}
+  <table style="width:60%;margin-top:6pt"><thead><tr><th>주차</th><th>실적율(%)</th><th>전주 대비(%p)</th></tr></thead><tbody>${fweeks(d).slice(-8).map(w=>`<tr><td>${w.wk.slice(5).replace('-','.')}주</td><td class="num">${fmt1(w.r)}</td><td class="num">${w.chg==null?'-':fmt1(w.chg)}</td></tr>`).join('')}</tbody></table></section>`}
 
 /* ---------- 사업별 한 컷(소형 그래프 묶음) ---------- */
 const F_TOP=[...F_MONEY,...F_AREA];
@@ -507,13 +509,22 @@ function barRowsSVG(d,W,print){
   return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="'Malgun Gothic','Noto Sans KR',sans-serif">${g}</svg>`,W,H}}
 function multiSVG(d,a,b,c,print){return barRowsSVG(d,1000,print)}
 function renderMulti(d){const cs=cards(d),wk=fweekly(d),el=$('fMulti');
-  if(!cs.length){el.innerHTML='<p class="note">입력된 실적이 없습니다.</p>';return}
-  el.innerHTML=cs.map((c,i)=>{const r=c.r,f=Math.max(0,Math.min(100,r||0));
-    return `<div class="brow${i?'':' tot'}"><div class="bh"><b>${esc(c.n)}${c.note?` <small class="note">(${esc(c.note)})</small>`:''}</b><em class="${r>=100?'ok':''}">${fmt1(r)}%</em></div>
+  if(!cs.length){el.innerHTML='<p class="note">목표가 입력되지 않았습니다. 아래 [실적 입력·수정]에서 사업별 목표를 먼저 넣으세요.</p>';return}
+  const inp=(it,lab)=>`<label class="cum"><span>${lab}</span><input id="f_c_${it.id}" inputmode="decimal" data-id="${it.id}" value="${esc(d.vals?.[it.id]?.b??'')}" placeholder="누계 실적"></label>`;
+  el.innerHTML=cs.map((c,i)=>{const r=c.r,f=Math.max(0,Math.min(100,r||0)),it=F_TOP.find(x=>x.id===c.id);
+    const cum=i?`<div class="cums">${it.kids?it.kids.map(k=>inp(k,'금주까지 누계 · '+k.n.replace(/\s+/g,''))).join(''):inp(it,'금주까지 누계 실적('+(c.unit==='ha'?'ha':'백만원')+')')}</div>`:'';
+    return `<div class="brow${i?'':' tot'}" data-row="${c.id}"><div class="bh"><b>${esc(c.n)}${c.note?` <small class="note">(${esc(c.note)})</small>`:''}</b><em class="${r>=100?'ok':''}">${fmt1(r)}%</em></div>
     <div class="t"><i class="${r>=100?'over':''}" style="width:${f}%"></i></div>
     <div class="sub">${fmt0(c.b)||0} / ${fmt0(c.a)||'-'}${c.unit==='ha'?'ha':''}${c.a!=null&&c.b!=null?(c.a>c.b?` · 잔여 ${fmt0(c.a-c.b)}`:` · 초과 ${fmt0(c.b-c.a)}`):''}</div>
-    ${i?`<textarea class="wp" id="f_w_${c.id}" rows="1" placeholder="금주 계획 (없으면 비워 두세요 = 없음)" aria-label="${esc(c.n)} 금주 계획">${esc(wk[c.id]||'')}</textarea>`:''}</div>`}).join('');
-  el.querySelectorAll('textarea.wp').forEach(t=>{const fit=()=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};fit();t.addEventListener('input',fit)})}
+    ${cum}${i?`<textarea class="wp" id="f_w_${c.id}" rows="1" placeholder="금주 계획 (없으면 비워 두세요 = 없음)" aria-label="${esc(c.n)} 금주 계획">${esc(wk[c.id]||'')}</textarea>`:''}</div>`}).join('');
+  el.querySelectorAll('textarea.wp').forEach(t=>{const fit=()=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};fit();t.addEventListener('input',fit)});
+  el.querySelectorAll('.cum input').forEach(x=>x.addEventListener('input',liveRates))}
+/* 누계 실적 입력 즉시 실적율·막대 갱신 */
+function cumData(){const d=JSON.parse(JSON.stringify(state.farm||{}));d.vals=d.vals||{};
+  document.querySelectorAll('#fMulti .cum input').forEach(x=>{const id=x.dataset.id,v=x.value.trim();d.vals[id]=d.vals[id]||{};if(v)d.vals[id].b=v;else delete d.vals[id].b});return d}
+function liveRates(){const d=cumData();cards(d).forEach(c=>{const row=document.querySelector(`#fMulti [data-row="${c.id}"]`);if(!row)return;const r=c.r,f=Math.max(0,Math.min(100,r||0));
+  const em=row.querySelector('.bh em');em.textContent=fmt1(r)+'%';em.className=r>=100?'ok':'';const i=row.querySelector('.t i');i.style.width=f+'%';i.className=r>=100?'over':'';
+  row.querySelector('.sub').textContent=`${fmt0(c.b)||0} / ${fmt0(c.a)||'-'}${c.unit==='ha'?'ha':''}${c.a!=null&&c.b!=null?(c.a>c.b?` · 잔여 ${fmt0(c.a-c.b)}`:` · 초과 ${fmt0(c.b-c.a)}`):''}`})}
 async function multiPNG(){const {svg,W,H}=barRowsSVG(state.farm||{},1000,true);
   const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
   const cv=document.createElement('canvas'),k=2;cv.width=W*k;cv.height=H*k;const cx=cv.getContext('2d');cx.scale(k,k);cx.drawImage(img,0,0);
@@ -538,11 +549,11 @@ function farmSheet(X){
   const memoRow=r+1;if((d.memo||'').trim()){rows+=R(memoRow,Math.min(409,18*d.memo.trim().split('\n').length+6),C(memoRow,0,d.memo.trim(),5)+[1,2,3,4,5,6].map(c=>C(memoRow,c,'',5)).join(''));r=memoRow+1}
   const wp=fweekly(d);r++;rows+=R(r,22,C(r,0,`금주 실적 계획(${md(parse(state.week))}~${md(add(parse(state.week),4))})`,3)+C(r,1,'계  획',3)+[2,3,4,5,6].map(c=>C(r,c,'',3)).join(''));merges0.push(`B${r}:G${r}`);
   for(const it of [...F_MONEY,...F_AREA]){r++;const t=wp[it.id]||'없음';rows+=R(r,Math.max(20,18*String(t).split('\n').length+4),C(r,0,it.n,13)+C(r,1,t,5)+[2,3,4,5,6].map(c=>C(r,c,'',5)).join(''));merges0.push(`B${r}:G${r}`)}
-  const mh=r+2,m=fmonths(d),bench=num(d.bench),bm=d.benchMonths||{};
-  rows+=R(mh,22,['월',`지사 ${y}년 누계 실적율(%)`,`경북본부 ${y-1}년 최종 평균(%)`,`경북본부 ${y-1}년 월별(%)`].map((v,c)=>C(mh,c,v,3)).join(''));
-  for(let i=1;i<=12;i++)rows+=R(mh+i,null,C(mh+i,0,i+'월',13)+C(mh+i,1,m[i]??null,8,1)+C(mh+i,2,bench,8,1)+C(mh+i,3,num(bm[i]),8,1));
-  const ws=fweeks(d);let wr=mh+14;rows+=R(wr,22,['주차(월요일)','실적율(%)','경북본부 평균 대비(%)','전주 대비(%p)'].map((v,c)=>C(wr,c,v,3)).join(''));
-  for(const w of ws){wr++;rows+=R(wr,null,C(wr,0,w.wk,13)+C(wr,1,w.r,8,1)+C(wr,2,w.lv,8,1)+C(wr,3,w.chg,8,1))}
+  const mh=r+2,m=fmonths(d),bench=null,bm={};
+  rows+=R(mh,22,['월',`지사 ${y}년 누계 실적율(%)`].map((v,c)=>C(mh,c,v,3)).join(''));
+  for(let i=1;i<=12;i++)rows+=R(mh+i,null,C(mh+i,0,i+'월',13)+C(mh+i,1,m[i]??null,8,1));
+  const ws=fweeks(d);let wr=mh+14;rows+=R(wr,22,['주차(월요일)','실적율(%)','전주 대비(%p)'].map((v,c)=>C(wr,c,v,3)).join(''));
+  for(const w of ws){wr++;rows+=R(wr,null,C(wr,0,w.wk,13)+C(wr,1,w.r,8,1)+C(wr,2,w.chg,8,1))}
   const merges=['A1:G1','A3:A4','C3:D3','F3:F4','G3:G4',...merges0];if((d.memo||'').trim())merges.push(`A${memoRow}:G${memoRow}`);
   const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" zoomScale="85"/></sheetViews><sheetFormatPr defaultRowHeight="16.5"/><cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="6" width="14" customWidth="1"/><col min="7" max="7" width="12" customWidth="1"/></cols><sheetData>${rows}</sheetData><mergeCells count="${merges.length}">${merges.map(x=>`<mergeCell ref="${x}"/>`).join('')}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><drawing r:id="rId1"/></worksheet>`;
   const SN="'농지은행'",ref=(c)=>`${SN}!$${c}$${mh+1}:$${c}$${mh+12}`;
@@ -564,17 +575,21 @@ $('prev').addEventListener('click',()=>{state.week=ymd(add(parse(state.week),-7)
 $('next').addEventListener('click',()=>{state.week=ymd(add(parse(state.week),7));loadWeek()});
 $('dept').addEventListener('change',()=>{LS.set('wp.myDept',$('dept').value);fillForm();autoBtn()});
 $('autoNotice').addEventListener('click',async()=>{
-  if(!cfg.api&&!cfg.hrfcoKey)return toast('서버(구글 시트)를 연결해야 기상청·농어촌공사 자료를 불러올 수 있습니다.');
+  if(!cfg.api)return toast('서버(구글 시트)를 연결해야 기상청·농어촌공사 자료를 불러올 수 있습니다.');
   const b=$('autoNotice');b.disabled=true;b.textContent='불러오는 중…(처음 1회는 평년값 계산으로 1분 내외)';
-  try{const isRiv=l=>/^-\s*하천/.test(l)||/^ ·/.test(l);
-    let head=null;if(cfg.api){const j=await remote.call({action:'notice',pin:cfg.adminPin||$('pin').value});head=j.text.split('\n')}
-    const old=$('plan').value.split('\n').filter(l=>!(cfg.hrfcoKey&&isRiv(l)));let i=0,inBlock=false;
-    for(;i<old.length;i++){const l=old[i];if(/^-\s*(강우량|저수율|하천)/.test(l)){inBlock=true;continue}if(/^-/.test(l)||!inBlock&&l.trim())break}
-    if(!head)head=old.slice(0,i);
-    if(cfg.hrfcoKey){head=head.filter(l=>!isRiv(l));let rv;try{rv=await riverLines()}catch(e){rv=['- 하천 수위 : 자동조회 실패('+e.message+')']}head=head.concat(rv)}
+  try{const j=await remote.call({action:'notice',pin:cfg.adminPin||$('pin').value});
+    const old=$('plan').value.split('\n');let i=0,inBlock=false;
+    for(;i<old.length;i++){const l=old[i];if(/^-\s*(강우량|저수율|하천)/.test(l)||/^ ·/.test(l)&&inBlock){inBlock=true;continue}if(/^-/.test(l)||!inBlock&&l.trim())break}
     const rest=old.slice(i).join('\n').trim();
-    $('plan').value=head.join('\n').trim()+(rest?'\n'+rest:'');toast('불러왔습니다. 확인 후 저장하세요.')}
-  catch(e){toast('불러오기 실패: '+e.message)}finally{b.disabled=false;b.textContent='강우량·저수율·하천 자동 불러오기'}});
+    $('plan').value=j.text+(rest?'\n'+rest:'');toast('불러왔습니다. 확인 후 저장하세요.')}
+  catch(e){toast('불러오기 실패: '+e.message)}finally{b.disabled=false;b.textContent='강우량·저수율 자동 불러오기'}});
+$('autoWx').addEventListener('click',async()=>{
+  if(!cfg.api&&!cfg.hrfcoKey)return toast('서버(기상청) 연결 또는 [설정]의 홍수통제소 키가 필요합니다.');
+  const b=$('autoWx');b.disabled=true;b.textContent='불러오는 중…';const msg=[];
+  try{if(cfg.api){try{const j=await remote.call({action:'weather',week:state.week,pin:cfg.adminPin||$('pin').value});j.days.forEach((v,i)=>$('day'+i).value=v)}catch(e){msg.push('기상예보 실패: '+e.message)}}
+    if(cfg.hrfcoKey){try{$('plan').value=(await riverLines()).join('\n')}catch(e){msg.push('하천 실패: '+e.message)}}
+    toast(msg.length?msg.join(' / '):'불러왔습니다. 확인 후 저장하세요.')}
+  finally{b.disabled=false;b.textContent='기상예보·하천 자동 불러오기'}});
 $('save').addEventListener('click',async()=>{
   const id=$('dept').value,e={plan:$('plan').value,days:[0,1,2,3,4].map(i=>$('day'+i).value),by:$('by').value.trim(),at:Date.now()};
   LS.set('wp.by',e.by);LS.set('wp.myDept',id);$('save').disabled=true;
@@ -615,9 +630,14 @@ $('sDlg').addEventListener('click',async e=>{const k=e.target.dataset?.k;if(k===
 /* 카카오톡 독촉: 카카오 키가 있으면 카톡 대화방 선택으로 바로, 없으면 공유창 */
 async function kakaoSend(t){await loadJS('https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js');const K=window.Kakao;if(!K.isInitialized())K.init(cfg.kakaoKey);
   const url=location.href.split('#')[0];K.Share.sendDefault({objectType:'text',text:t.slice(0,200),link:{mobileWebUrl:url,webUrl:url},buttonTitle:'계획 작성하기'})}
-$('nag').addEventListener('click',async()=>{const t=nagText();
-  try{if(cfg.kakaoKey&&window===top)return await kakaoSend(t);if(navigator.share)await navigator.share({text:t});else showText('독촉 메시지(복사해서 카톡방에 붙여넣기)',t)}
-  catch(e){if(e.name!=='AbortError')showText('독촉 메시지(복사해서 카톡방에 붙여넣기)',t)}});
+/* 독촉: 카톡으로 바로(키 있으면 카카오 공유, 안드로이드는 카톡 공유 화면 직행, 아이폰은 복사 후 카톡 열기) */
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}x.remove();return ok}}
+$('nag').addEventListener('click',async()=>{const t=nagText(),ua=navigator.userAgent;
+  try{if(cfg.kakaoKey&&window===top)return await kakaoSend(t);
+    if(/Android/i.test(ua)&&window===top){location.href='intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT='+encodeURIComponent(t)+';package=com.kakao.talk;end';return}
+    if(/iPhone|iPad|iPod/i.test(ua)&&window===top){await copyText(t);toast('독촉문을 복사했습니다. 카톡방에서 붙여넣기 하세요.');setTimeout(()=>location.href='kakaotalk://',400);return}
+    const ok=await copyText(t);showText(ok?'독촉문 복사됨 · PC 카톡방에 붙여넣기(Ctrl+V)':'독촉 메시지(복사해서 카톡방에 붙여넣기)',t)}
+  catch(e){showText('독촉 메시지(복사해서 카톡방에 붙여넣기)',t)}});
 $('copy').addEventListener('click',()=>showText('주간업무계획 텍스트',asText()));
 $('dlgClose').addEventListener('click',()=>$('dlg').close());
 $('dlgCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('dlgB').textContent);toast('복사했습니다.')}catch(e){toast('길게 눌러 직접 복사하세요.')}});
@@ -627,12 +647,14 @@ $('addRow').addEventListener('click',()=>{collectRows();cfg.rows.push({id:'r'+Da
 $('saveCfg').addEventListener('click',async()=>{
   if(!cfg.api)collectRows();
   cfg.api=$('api').value.trim();cfg.adminPin=$('adminPin').value;cfg.title=$('docTitle').value.trim()||'주간 업무계획';cfg.kakaoKey=$('kakaoKey').value.trim();cfg.hrfcoKey=$('hrfcoKey').value.trim();cfg.rivSites=$('rivSites').value;
-  if(cfg.api){try{const c=await remote.config();cfg.rows=c.rows;if(c.title)cfg.title=c.title;toast('서버에 연결했습니다.')}catch(e){toast('서버 연결 실패: '+e.message)}}else toast('설정을 저장했습니다.');
+  if(cfg.api){try{const c=await remote.config();cfg.rows=c.rows;cfg.push=c.push||null;if(c.title)cfg.title=c.title;toast('서버에 연결했습니다.')}catch(e){toast('서버 연결 실패: '+e.message)}}else toast('설정을 저장했습니다.');
   LS.set('wp.cfg',cfg);loadWeek()});
 
-$('fWkSave').addEventListener('click',async()=>{const d=JSON.parse(JSON.stringify(state.farm||{}));d.weekly=d.weekly||{};const wk={};
-  [...F_MONEY,...F_AREA].forEach(it=>{const v=$('f_w_'+it.id)?.value.trim();if(v)wk[it.id]=v});d.weekly[state.week]=wk;d.at=Date.now();
-  const b=$('fWkSave');b.disabled=true;try{state.farm=await farmStore.save(fyear(),d,cfg.adminPin||$('f_pin').value)||d;toast('금주 계획을 저장했습니다.');renderFarm()}catch(e){toast('저장 실패: '+e.message+(cfg.api?' (실적 입력·수정의 PIN 확인)':''))}finally{b.disabled=false}});
+$('fWkSave').addEventListener('click',async()=>{const d=cumData();d.weekly=d.weekly||{};const wk={};
+  [...F_MONEY,...F_AREA].forEach(it=>{const v=$('f_w_'+it.id)?.value.trim();if(v)wk[it.id]=v});d.weekly[state.week]=wk;d.at=Date.now();d.by=LS.get('wp.by','');
+  const now=new Date(),r0=rate(ftotal(d,'b'),ftotal(d,'a'));d.months=d.months||{};d.weekRates=d.weekRates||{};
+  if(r0!=null){d.weekRates[state.week]=Math.round(r0*10)/10;if(fyear()===now.getFullYear())d.months[now.getMonth()+1]=String(Math.round(r0*10)/10)}
+  const b=$('fWkSave');b.disabled=true;try{state.farm=await farmStore.save(fyear(),d,cfg.adminPin||$('f_pin2').value||$('f_pin').value)||d;toast('실적과 금주 계획을 저장했습니다.');renderFarm()}catch(e){toast('저장 실패: '+e.message+(cfg.api?' (농지은행관리부 PIN 확인)':''))}finally{b.disabled=false}});
 function drawIm(){const id=$('fImSel').value,m=state.imTmp?.[id]||{};state.imCur=id;
   $('fItemMonths').innerHTML=[...Array(12)].map((_,i)=>`<label>${i+1}월<input id="f_im${i+1}" inputmode="decimal" value="${esc(m[i+1]??'')}"></label>`).join('')}
 function imSync(){const id=state.imCur;if(!id||!$('f_im1'))return;const m={};for(let i=1;i<=12;i++){const v=$('f_im'+i).value.trim();if(v)m[i]=v}state.imTmp[id]=m}
@@ -653,17 +675,15 @@ const rdeg=v=>{const s=String(v??'').trim();if(!s)return null;if(/^-?\d+(\.\d+)?
 const rkm=(a,b,c,d)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 let rivInfoC=null;async function rivInfo(){if(rivInfoC)return rivInfoC;rivInfoC=(await hrfco('waterlevel/info.json')).map(x=>({code:String(x.wlobscd),name:String(x.obsnm||''),addr:[x.addr,x.etcaddr].filter(Boolean).join(' '),lat:rdeg(x.lat),lon:rdeg(x.lon),gdt:x.gdt===''||x.gdt==null?null:+x.gdt,att:+x.attwl||null,wrn:+x.wrnwl||null}));return rivInfoC}
 const kst=d=>{const k=new Date(d.getTime()+9*36e5);return k.toISOString().replace(/\D/g,'').slice(0,10)};
-async function riverLines(){const S=rivSites().filter(s=>s.code);if(!S.length)return["- 하천 수위 : [설정]에서 [관측소 찾기]를 먼저 실행하세요"];
+async function riverLines(){const S=rivSites().filter(s=>s.code);if(!S.length)return["[하천] [설정]에서 [관측소 찾기]를 먼저 실행하세요"];
   const info={};(await rivInfo()).forEach(x=>info[x.code]=x);const now=new Date(),from=new Date(now-8*864e5),wk=kst(new Date(now-7*864e5)),C={},L=[];let stamp='';
   for(const s of S){const m=info[s.code]||{};
     if(!C[s.code])C[s.code]=(await hrfco('waterlevel/list/1H/'+s.code+'/'+kst(from)+'/'+kst(now)+'.json')).map(x=>({t:String(x.ymdhm||''),wl:x.wl===''||x.wl==null?NaN:+x.wl,fw:x.fw===''||x.fw==null?NaN:+x.fw})).filter(x=>x.t&&isFinite(x.wl)).sort((a,b)=>a.t<b.t?-1:1);
-    const v=C[s.code],nm=s.name+'('+(m.name||s.code)+')';if(!v.length){L.push(' · '+nm+' : 자료 없음');continue}
-    const cur=v[v.length-1],prev=v.filter(x=>x.t.slice(0,10)<=wk).pop(),mx=Math.max(...v.filter(x=>x.t.slice(0,10)>wk).map(x=>x.wl));
-    if(!stamp)stamp=+cur.t.slice(4,6)+'/'+ +cur.t.slice(6,8)+' '+cur.t.slice(8,10)+'시';const sg=x=>(x>=0?'+':'')+x.toFixed(2);
-    let t=' · '+nm+' : 수위 '+cur.wl.toFixed(2)+'m'+(prev?'(전주'+sg(cur.wl-prev.wl)+')':'')+(isFinite(mx)?', 7일 최고 '+mx.toFixed(2)+'m':'')+(isFinite(cur.fw)?', 유량 '+cur.fw.toFixed(1)+'㎥/s':'');
-    if(isFinite(s.bed)&&m.gdt!=null){const h=m.gdt+cur.wl-s.bed;t+=', 수심 약 '+h.toFixed(1)+'m';if(s.B>0&&h>0&&isFinite(cur.fw))t+='·유속 약 '+(cur.fw/(s.B*h)).toFixed(2)+'m/s';t+='(추정)'}
-    if(m.wrn&&cur.wl>=m.wrn)t+=' ※홍수주의보 수위 초과';else if(m.att&&cur.wl>=m.att)t+=' ※관심수위 초과';L.push(t)}
-  L.unshift('- 하천 수위'+(stamp?'('+stamp+', 홍수통제소)':'')+' :');return L}
+    const v=C[s.code];if(!v.length){L.push(s.name+' (자료 없음)');continue}
+    const cur=v[v.length-1];if(!stamp)stamp=+cur.t.slice(4,6)+'/'+ +cur.t.slice(6,8)+' '+cur.t.slice(8,10)+'시';
+    const h=isFinite(s.bed)&&m.gdt!=null?m.gdt+cur.wl-s.bed:cur.wl,vel=s.B>0&&h>0&&isFinite(cur.fw)?(cur.fw/(s.B*h)).toFixed(2)+'m/s':'-';
+    let t=s.name+' (수위 '+cur.wl.toFixed(2)+'m, 유속 '+vel+')';if(m.wrn&&cur.wl>=m.wrn)t+=' ※홍수주의보';else if(m.att&&cur.wl>=m.att)t+=' ※관심수위';L.push(t)}
+  L.unshift('[하천] '+(stamp?stamp+' 기준':'')+' · 유속은 추정');return L}
 $('rivFind').addEventListener('click',async()=>{const key=$('hrfcoKey').value.trim();if(!key)return toast('홍수통제소 인증키를 먼저 넣으세요');cfg.hrfcoKey=key;cfg.rivSites=$('rivSites').value;
   const o=$('rivOut'),b=$('rivFind');b.disabled=true;o.textContent='홍수통제소에 연결 중…';
   try{rivInfoC=null;const st=(await rivInfo()).filter(x=>x.lat&&x.lon);const S=rivSites(),out=[];
@@ -674,11 +694,25 @@ $('rivFind').addEventListener('click',async()=>{const key=$('hrfcoKey').value.tr
     o.textContent='연결 성공(관측소 '+st.length+'곳). 가까운 순 후보:\n'+out.join('\n')+'\n\n다른 관측소를 쓰려면 위 칸의 코드를 바꾸고 [설정 저장].'}
   catch(e){o.textContent='연결 실패: '+e.message+(e.message.includes('fetch')||e instanceof TypeError?'\n(브라우저 보안(CORS) 또는 망 차단일 수 있습니다. 이 화면을 캡처해 보내 주세요.)':'')}
   finally{b.disabled=false}});
+
+/* ---------- 앱 푸시 알림(Firebase) : 목 14시 작성 안내, 금 9시 미작성 독촉 ---------- */
+function pushUI(){const ok=!!(cfg.api&&cfg.push&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&window===top);
+  $('pushBox').hidden=!(cfg.api&&cfg.push);if(!cfg.api||!cfg.push)return;
+  const on=LS.get('wp.pushDept','')===$('dept').value&&Notification?.permission==='granted';
+  $('pushBtn').hidden=!ok||on;$('pushSt').textContent=!ok?(/iPhone|iPad/.test(navigator.userAgent)?'아이폰은 Safari 공유 → 홈 화면에 추가 후 그 앱에서 알림을 켜세요.':'이 브라우저는 알림을 지원하지 않습니다(크롬 권장).'):on?'🔔 알림 받는 중(목 14시 작성 안내, 금 9시 미작성 독촉)':''}
+$('pushBtn').addEventListener('click',async()=>{const b=$('pushBtn');b.disabled=true;
+  try{if(await Notification.requestPermission()!=='granted')throw new Error('알림 권한이 거부되었습니다. 브라우저 설정에서 허용해 주세요.');
+    const v='10.12.2';await loadJS(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);await loadJS(`https://www.gstatic.com/firebasejs/${v}/firebase-messaging-compat.js`);
+    if(!firebase.apps.length)firebase.initializeApp(cfg.push.config);
+    const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    const token=await firebase.messaging().getToken({vapidKey:cfg.push.vapid,serviceWorkerRegistration:reg});if(!token)throw new Error('알림 토큰을 받지 못했습니다.');
+    await remote.call({action:'pushReg',token,dept:$('dept').value});LS.set('wp.pushDept',$('dept').value);toast('알림을 켰습니다. 목요일 14시에 작성 안내가 옵니다.')}
+  catch(e){toast('알림 설정 실패: '+e.message)}finally{b.disabled=false;pushUI()}});
 /* ---------- 시작 ---------- */
 state.week=ymd(targetMonday());
 setInterval(renderHead,60000);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{if(cfg.api){try{const c=await remote.config();cfg.rows=c.rows;if(c.title)cfg.title=c.title;LS.set('wp.cfg',cfg)}catch(e){toast('서버 연결 실패, 마지막 설정으로 표시합니다.')}}loadWeek()})();
+(async()=>{if(cfg.api){try{const c=await remote.config();cfg.rows=c.rows;cfg.push=c.push||null;if(c.title)cfg.title=c.title;LS.set('wp.cfg',cfg)}catch(e){toast('서버 연결 실패, 마지막 설정으로 표시합니다.')}}loadWeek()})();
 }
 
 
