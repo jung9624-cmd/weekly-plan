@@ -208,11 +208,11 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
     <p class="note">넣으면 [미작성 부서 독촉]이 공유창 없이 카카오톡 대화방 선택 화면으로 바로 열립니다. 비워 두면 휴대폰 공유창을 씁니다.</p>
     <label for="hrfcoKey">홍수통제소 인증키(하천 수위 공지용, 선택)</label>
     <input id="hrfcoKey" autocomplete="off" placeholder="hrfco.go.kr Open API 인증키">
-    <label for="rivSites">하천 사업지구(한 줄에 하나: 지구명, 위도, 경도, 관측소코드, 하상고EL.m, 하폭m)</label>
+    <label for="rivSites">하천 사업지구(한 줄에 하나: 지구명, 위도, 경도, 관측소코드, 하상고EL.m, 하폭m, 하천명, 보간 관측소코드, 위치 설명)</label>
     <textarea id="rivSites" style="min-height:96px;font-size:14px"></textarea>
     <div class="btns"><button class="btn" id="rivFind">관측소 찾기·연결 시험</button></div>
     <div id="rivOut" class="note" style="white-space:pre-wrap"></div>
-    <p class="note">키는 이 기기에만 저장됩니다. 관측소코드를 비우면 [관측소 찾기]에서 가장 가까운 곳을 자동으로 채웁니다. 하상고·하폭을 넣으면 수심·유속을 추정해 표시합니다.</p>
+    <p class="note">키는 이 기기에만 저장됩니다. 관측소코드를 비우면 [관측소 찾기]에서 가장 가까운 곳을 자동으로 채웁니다. 하상고(사업지점 최심하상고, EL.m)를 넣어야 실제 수심이 나옵니다. 없으면 관측소 수위로 표시합니다. 하폭까지 넣으면 유속을 추정합니다.</p>
         <label for="docTitle">문서 제목</label>
     <input id="docTitle">
     <label>행 구성(위에서부터 표 순서) · 구분</label>
@@ -237,7 +237,7 @@ orch_buy:{a:'1164',b:'623',prev:'1343'},orch_rent:{a:'32',b:'40',prev:'0'},pensi
 stock:{a:'58',b:'46',prev:'26'},retire:{a:'20',b:'11',prev:'21'},trust:{a:'303',b:'754',prev:'567'}},months:{},benchMonths:{},bench:'',
 memo:'○농지이양은퇴직불 계약체결(김낙향 외 4인, 2.6ha)\n○농지규모화 매매계약 체결(박명수 외 5건, 168,010천원)\n○과원규모화 매매계약 체결(김직자 외 5건, 275,480천원)',weekly:{},weekRates:{}};
 var SAMPLE_WEEK='2026-12-21',SAMPLE={
-wx:{plan:"[하천] 12/18 08시 기준 · 유속은 추정(예시)\n팔등지구 (수위 1.42m, 유속 0.38m/s)\n신하1지구 (수위 1.15m, 유속 0.31m/s)\n단북지구 (수위 0.62m, 유속 0.22m/s)",days:["☀️ 맑음\n-7 / 5℃\n바람 2.4m/s\n강수 0㎜","⛅ 구름많음\n-5 / 6℃\n바람 1.8m/s\n강수 0㎜","🌧️ 비\n-1 / 7℃\n바람 3.1m/s\n강수 4.5㎜","☁️ 흐림\n-3 / 4℃\n바람 -\n강수확률 30%","☀️ 맑음\n-8 / 3℃\n바람 -\n강수확률 10%"],by:'자동입력',at:1797600000000},
+wx:{plan:"[하천 수심] 12/18 08시 기준 · 낙단보상 수위 − 지구 하상고 (예시)\n팔등지구(위천 팔등교 상류 170m) 수심 약 4.3m\n신하1지구(위천 팔등교 하류 2km) 수심 약 4.5m\n단북지구(위천 위천교(서산영덕고속도로) 하류 680m) 수심 약 1.5m",days:["☀️ 맑음\n-7 / 5℃\n바람 2.4m/s\n강수 0㎜","⛅ 구름많음\n-5 / 6℃\n바람 1.8m/s\n강수 0㎜","🌧️ 비\n-1 / 7℃\n바람 3.1m/s\n강수 4.5㎜","☁️ 흐림\n-3 / 4℃\n바람 -\n강수확률 30%","☀️ 맑음\n-8 / 3℃\n바람 -\n강수확률 10%"],by:'자동입력',at:1797600000000},
 notice:{plan:"- 강우량 : 년950.3㎜, 금월(12월) 110.0㎜\n ※전년(~12/14) : 년964.3㎜, 월8.1㎜\n ※평년(~12/14) : 년1,124.6㎜, 월20.4㎜\n- 저수율 : 56.8%(전주40.0%),\n금봉32.6(17.0), 사곡40.5(29.5), 가음61.6(42.1), \n조성61.1(45.7), 개천100.0(74.4)",days:["","","","-주요 부서장 전보 발표",""],by:"취합담당",at:1766000000000},
 d1:{plan:"-자체고객만족도 조사 완료(1점): 농지은행, 농촌용수, 생산기반, 활력증진\n-하반기 자체청렴도 조사 완료(4점): 농지은행, 사용허가, 건설공사, 보상, 계약관리\n-정치후원금 안내(현재 20명)\n-소유권목표 확정: 7ha(현재실적 8.9ha)",days:["","-계약 준공대가 지급(계속)","","",""],by:"",at:1766000000000},
 d2:{plan:"① 양수장시설개선:\n   -(단북, 신하1, 팔등): 토목공사 준비\n   -(낙정) 시행계획 승인신청 협의\n②과실전문 -(초전) : 인계인수 준비\n   -(괴산) : 연도말 준공검사\n   -(하) : 연도말 준공검사\n   -(실업, 감계, 신계): 세부설계 중\n③취약지역(시공중) -(비봉1리) : 연도말 준공검사\n   -(대리1리) : 연도말 준공검사\n   -(생송1리) : 연도말 준공검사\n④취약지역(기본계획): '25년착수(덕지3,장2): 시행계획승인준비\n   '26년착수(용봉, 금곡2): 기본계획\n⑤농촌중심지(의성읍): -건축물 철거공사중 / S/W 추진중\n⑥기초생활(봉양면, 금성면): 세부설계중, S/W 추진중",days:["","","","",""],by:"",at:1766000000000},
@@ -249,7 +249,11 @@ const $=id=>document.getElementById(id);
 const DOW=['월','화','수','목','금'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const DEF_ROWS=[{id:'wx',name:'기상예보',type:'관리'},{id:'notice',name:'공지사항',type:'관리'},{id:'d1',name:'농지은행\n관리부',type:'부서'},{id:'d2',name:'농어촌\n사업부',type:'부서'},{id:'d3',name:'수자원\n관리부',type:'부서'},{id:'d4',name:'군위지부',type:'부서'},{id:'future',name:'향후 계획',type:'관리'}];
+/* 서버 주소 기본값: 여기 넣어 두면 담당자는 설정 없이 바로 사용 */
+const DEFAULT_API='https://script.google.com/macros/s/AKfycbw3kLDcOnNZEOTHhvA6-JUUU1hnBErgGG_kwDxUvnrqDhOp-cgd6j3EtNnGP_4-Nu8rnw/exec';
 let cfg=Object.assign({api:'',title:'주간 업무계획',rows:DEF_ROWS,adminPin:''},LS.get('wp.cfg',{}));
+{const q=new URLSearchParams(location.search).get('server');if(q&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q)){cfg.api=q;LS.set('wp.cfg',cfg)}}
+if(!cfg.api&&DEFAULT_API&&window===top){cfg.api=DEFAULT_API;cfg.rows=DEF_ROWS}
 if(!cfg.api&&!cfg.rows.some(r=>r.id==='wx'))cfg.rows=[{id:'wx',name:'기상예보',type:'관리'},...cfg.rows];
 let state={view:'write',week:null,data:{},prev:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -667,8 +671,10 @@ $('f_save').addEventListener('click',async()=>{const d=collectFarm();$('f_save')
   catch(e){toast('저장 실패: '+e.message)}finally{$('f_save').disabled=false}});
 
 /* ---------- 하천 수위·유량(홍수통제소 Open API, 브라우저에서 직접 조회) ---------- */
-const RIV_DEF='팔등지구, 36.400, 128.330, , , \n신하1지구, 36.465, 128.330, , , \n단북지구, 36.380, 128.400, , , ';
-function rivSites(){return String(cfg.rivSites??RIV_DEF).split('\n').map(l=>l.split(',').map(x=>x.trim())).filter(a=>a[0]).map(a=>({name:a[0],lat:+a[1]||null,lon:+a[2]||null,code:a[3]||'',bed:a[4]===''||a[4]==null?NaN:+a[4],B:+a[5]||0}))}
+const RIV_DEF='팔등지구, 36.400, 128.330, 2009618, 35.8, , 위천, , 팔등교 상류 170m\n신하1지구, 36.465, 128.330, 2009618, 35.6, , 위천, , 팔등교 하류 2km\n단북지구, 36.380, 128.400, 2009618, 38.65, , 위천, , 위천교(서산영덕고속도로) 하류 680m';
+/* 12-19 위천 종단면도 확정값: 이전 설정은 1회 교체 */
+if(cfg.rivVer!==2){cfg.rivSites=RIV_DEF;cfg.rivVer=2;LS.set('wp.cfg',cfg)}
+function rivSites(){return String(cfg.rivSites??RIV_DEF).split('\n').map(l=>l.split(',').map(x=>x.trim())).filter(a=>a[0]).map(a=>({name:a[0],lat:+a[1]||null,lon:+a[2]||null,code:a[3]||'',bed:a[4]===''||a[4]==null?NaN:+a[4],B:+a[5]||0,river:a[6]||'',code2:a[7]||'',place:a.slice(8).join(', ')}))}
 async function hrfco(path){const r=await fetch('https://api.hrfco.go.kr/'+encodeURIComponent(cfg.hrfcoKey)+'/'+path);if(!r.ok)throw new Error('홍수통제소 '+r.status);
   const j=await r.json();if(!j||!Array.isArray(j.content))throw new Error('인증키 확인 필요');return j.content}
 const rdeg=v=>{const s=String(v??'').trim();if(!s)return null;if(/^-?\d+(\.\d+)?$/.test(s))return+s;const p=s.split(/[-:\s°'"]+/).filter(Boolean).map(Number);return p.length>=2&&p.every(isFinite)?p[0]+(p[1]||0)/60+(p[2]||0)/3600:null};
@@ -681,16 +687,27 @@ async function riverLines(){const S=rivSites().filter(s=>s.code);if(!S.length)re
     if(!C[s.code])C[s.code]=(await hrfco('waterlevel/list/1H/'+s.code+'/'+kst(from)+'/'+kst(now)+'.json')).map(x=>({t:String(x.ymdhm||''),wl:x.wl===''||x.wl==null?NaN:+x.wl,fw:x.fw===''||x.fw==null?NaN:+x.fw})).filter(x=>x.t&&isFinite(x.wl)).sort((a,b)=>a.t<b.t?-1:1);
     const v=C[s.code];if(!v.length){L.push(s.name+' (자료 없음)');continue}
     const cur=v[v.length-1];if(!stamp)stamp=+cur.t.slice(4,6)+'/'+ +cur.t.slice(6,8)+' '+cur.t.slice(8,10)+'시';
-    const h=isFinite(s.bed)&&m.gdt!=null?m.gdt+cur.wl-s.bed:cur.wl,vel=s.B>0&&h>0&&isFinite(cur.fw)?(cur.fw/(s.B*h)).toFixed(2)+'m/s':'-';
-    let t=s.name+' (수위 '+cur.wl.toFixed(2)+'m, 유속 '+vel+')';if(m.wrn&&cur.wl>=m.wrn)t+=' ※홍수주의보';else if(m.att&&cur.wl>=m.att)t+=' ※관심수위';L.push(t)}
-  L.unshift('[하천] '+(stamp?stamp+' 기준':'')+' · 유속은 추정');return L}
+    const short=x=>(x.name||'').replace(/^.*\((.*)\)$/,'$1')||x.code;let pt=s.place||short(m),wse=(m.gdt??0)+cur.wl;
+    /* 두 관측소 수위표고(영점표고+수위)를 거리 비례로 선형 보간 */
+    const m2=s.code2&&info[s.code2];
+    if(m2&&m2.gdt!=null&&s.lat&&m.lat&&m2.lat){
+      if(!C[s.code2])C[s.code2]=(await hrfco('waterlevel/list/1H/'+s.code2+'/'+kst(from)+'/'+kst(now)+'.json')).map(x=>({t:String(x.ymdhm||''),wl:x.wl===''||x.wl==null?NaN:+x.wl})).filter(x=>x.t&&isFinite(x.wl)).sort((a,b)=>a.t<b.t?-1:1);
+      const c2=C[s.code2][C[s.code2].length-1];
+      if(c2){const d1=rkm(s.lat,s.lon,m.lat,m.lon),d2=rkm(s.lat,s.lon,m2.lat,m2.lon);wse=wse+(m2.gdt+c2.wl-wse)*d1/(d1+d2);pt+='↔'+short(m2)+' 보간'}}
+    const real=isFinite(s.bed)&&wse!=null,h=real?wse-s.bed:null,vel=real&&s.B>0&&h>0&&isFinite(cur.fw)?(cur.fw/(s.B*h)).toFixed(2)+'m/s':'-';
+    const where=(s.river?s.river+' ':'')+pt;
+    let t=s.name+'('+where+') '+(real?'수심 약 '+h.toFixed(1)+'m':/보간/.test(pt)?'수위표고 EL.'+wse.toFixed(2)+'m':'수위 '+cur.wl.toFixed(2)+'m(관측소 기준)')+(vel!=='-'?', 유속 약 '+vel:'');if(m.wrn&&cur.wl>=m.wrn)t+=' ※홍수주의보';else if(m.att&&cur.wl>=m.att)t+=' ※관심수위';L.push(t)}
+  L.unshift('[하천 수심] '+(stamp?stamp+' 기준':'')+' · 낙단보상 수위 − 지구 하상고');return L}
 $('rivFind').addEventListener('click',async()=>{const key=$('hrfcoKey').value.trim();if(!key)return toast('홍수통제소 인증키를 먼저 넣으세요');cfg.hrfcoKey=key;cfg.rivSites=$('rivSites').value;
   const o=$('rivOut'),b=$('rivFind');b.disabled=true;o.textContent='홍수통제소에 연결 중…';
   try{rivInfoC=null;const st=(await rivInfo()).filter(x=>x.lat&&x.lon);const S=rivSites(),out=[];
     S.forEach(s=>{if(!s.lat||!s.lon){out.push(s.name+': 위도·경도를 넣어 주세요');return}
       const near=st.map(x=>({...x,km:rkm(s.lat,s.lon,x.lat,x.lon)})).sort((a,b)=>a.km-b.km).slice(0,6);if(!s.code&&near[0])s.code=near[0].code;
-      out.push('■ '+s.name+' (선택: '+s.code+')\n'+near.map(x=>'  '+x.code+' '+x.name+' · '+x.km.toFixed(1)+'km · '+x.addr).join('\n'))});
-    const t=$('rivSites');t.value=S.map(s=>[s.name,s.lat??'',s.lon??'',s.code,isFinite(s.bed)?s.bed:'',s.B||''].join(', ')).join('\n');cfg.rivSites=t.value;LS.set('wp.cfg',cfg);
+      /* 보간용 반대편 관측소: 첫 관측소와 방향이 90° 넘게 다른 가장 가까운 곳 */
+      const ang=x=>Math.atan2(x.lat-s.lat,(x.lon-s.lon)*Math.cos(s.lat*Math.PI/180)),a0=near.find(x=>x.code===s.code)||near[0];
+      s.opp=a0&&near.find(x=>x.code!==a0.code&&x.gdt!=null&&Math.abs(((ang(x)-ang(a0))*180/Math.PI+540)%360-180)>90&&x.km<25);
+      out.push('■ '+s.name+' (기준: '+s.code+(s.code2?', 보간: '+s.code2:'')+')'+(!s.code2&&s.opp?'\n  ↳ 반대편 후보 '+s.opp.code+' '+s.opp.name+' — 같은 하천이면 8번째 값에 넣으면 보간':'')+'\n'+near.map(x=>'  '+x.code+' '+x.name+' · '+x.km.toFixed(1)+'km · '+x.addr).join('\n'))});
+    const t=$('rivSites');t.value=S.map(s=>[s.name,s.lat??'',s.lon??'',s.code,isFinite(s.bed)?s.bed:'',s.B||'',s.river||'',s.code2||'',s.place||''].join(', ')).join('\n');cfg.rivSites=t.value;LS.set('wp.cfg',cfg);
     o.textContent='연결 성공(관측소 '+st.length+'곳). 가까운 순 후보:\n'+out.join('\n')+'\n\n다른 관측소를 쓰려면 위 칸의 코드를 바꾸고 [설정 저장].'}
   catch(e){o.textContent='연결 실패: '+e.message+(e.message.includes('fetch')||e instanceof TypeError?'\n(브라우저 보안(CORS) 또는 망 차단일 수 있습니다. 이 화면을 캡처해 보내 주세요.)':'')}
   finally{b.disabled=false}});
