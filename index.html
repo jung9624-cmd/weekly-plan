@@ -309,7 +309,7 @@ function renderWrite(){
   fillForm();
 }
 function autoBtn(){pushUI();$('autoNotice').hidden=$('dept').value!=='notice';$('autoWx').hidden=$('dept').value!=='wx';const r=cfg.rows.find(x=>x.id===$('dept').value);$('goFarm').hidden=!(r&&/농지은행/.test(r.name))}
-function fillForm(){
+function fillForm(){state.dirty=false;
   autoBtn();
   const e=state.data[$('dept').value]||{};
   $('plan').value=e.plan||'';(e.days||[]).forEach((v,i)=>{if($('day'+i))$('day'+i).value=v||''});
@@ -327,10 +327,13 @@ function renderCfg(){
   $('api').value=cfg.api;$('adminPin').value=cfg.adminPin||'';$('docTitle').value=cfg.title;$('kakaoKey').value=cfg.kakaoKey||'';$('hrfcoKey').value=cfg.hrfcoKey||'';$('rivSites').value=cfg.rivSites??RIV_DEF;
   $('rowsCfg').innerHTML=cfg.rows.map((r,i)=>`<div class="cfgrow"><input id="rn${i}" value="${esc(one(r.name))}" aria-label="행 이름"><select id="rt${i}" aria-label="구분"><option${r.type==='부서'?' selected':''}>부서</option><option${r.type==='관리'?' selected':''}>관리</option></select><button class="btn" data-del="${i}" aria-label="삭제">삭제</button></div>`).join('');
 }
-async function loadWeek(){
-  try{state.data=await store().load(state.week)||{}}catch(e){state.data={};toast('불러오기 실패: '+e.message)}
-  await loadFarm();
-  render();
+async function loadWeek(){const wk=state.week;
+  if(cfg.api){state.data=LS.get('wp.c.wk.'+wk,{});render()}
+  const [d,fok]=await Promise.all([store().load(wk).catch(e=>{toast('불러오기 실패: '+e.message);return null}),loadFarm()]);
+  if(state.week!==wk)return;
+  if(d){state.data=d;if(cfg.api)LS.set('wp.c.wk.'+wk,d)}else if(!cfg.api)state.data={};
+  if(cfg.api&&fok)LS.set('wp.c.farm.'+fyear(),state.farm||{});
+  state.dirty=false;render();
 }
 
 /* ---------- 텍스트(카톡·메일 본문) ---------- */
@@ -419,7 +422,7 @@ const farmStore={
   async load(y){if(cfg.api)return (await remote.call({action:'farmGet',year:y})).data||{};
     return LS.get('wp.farm.'+y,null)??(y===2026&&!LS.get('wp.farmSeeded',0)?(LS.set('wp.farmSeeded',1),LS.set('wp.farm.2026',FARM_SAMPLE),FARM_SAMPLE):{})},
   async save(y,d,pin){if(cfg.api)return (await remote.call({action:'farmSave',year:y,data:d,pin})).data;LS.set('wp.farm.'+y,d);return d}};
-async function loadFarm(){try{state.farm=await farmStore.load(fyear())||{}}catch(e){state.farm={}}}
+async function loadFarm(){try{state.farm=await farmStore.load(fyear())||{};return true}catch(e){if(!cfg.api)state.farm={};else state.farm=LS.get('wp.c.farm.'+fyear(),{});return false}}
 
 function chartSVG(d,W=640,H=280,print=false){
   const m=fmonths(d),bm={};
@@ -734,7 +737,19 @@ $('pushBtn').addEventListener('click',async()=>{const b=$('pushBtn');b.disabled=
 state.week=ymd(targetMonday());
 setInterval(renderHead,60000);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{if(cfg.api){try{const c=await remote.config();cfg.rows=c.rows;cfg.push=c.push||null;if(c.title)cfg.title=c.title;LS.set('wp.cfg',cfg)}catch(e){toast('서버 연결 실패, 마지막 설정으로 표시합니다.')}}loadWeek()})();
+/* 빠른 시작: 지난번 받아 둔 자료로 화면을 바로 띄우고, 서버 자료(설정·주간·농지은행)는 동시에 받아 갱신 */
+(async()=>{if(!cfg.api){loadWeek();return}
+  const wk=state.week,y=fyear();state.data=LS.get('wp.c.wk.'+wk,{});state.farm=LS.get('wp.c.farm.'+y,{});render();
+  const [c,d,f]=await Promise.allSettled([remote.config(),remote.load(wk),farmStore.load(y)]);
+  if(c.status==='fulfilled'){const v=c.value;cfg.rows=v.rows;cfg.push=v.push||null;if(v.title)cfg.title=v.title;LS.set('wp.cfg',cfg)}else toast('서버 연결 실패, 마지막 자료로 표시합니다.');
+  if(state.week!==wk)return;
+  if(d.status==='fulfilled'){state.data=d.value||{};LS.set('wp.c.wk.'+wk,state.data)}
+  if(f.status==='fulfilled'){state.farm=f.value||{};LS.set('wp.c.farm.'+y,state.farm)}
+  softRender()})();
+/* 입력 중이면 작성 칸은 그대로 두고 나머지만 갱신 */
+function softRender(){const a=document.activeElement,typing=state.dirty||(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.closest('#v-write,#v-farm'));
+  if(!typing)return render();renderHead();if(state.view==='write')autoBtn();if(state.view==='sum')renderSum()}
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#v-write,#v-farm'))state.dirty=true},true);
 }
 
 
