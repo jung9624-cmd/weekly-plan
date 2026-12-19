@@ -132,6 +132,15 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
 .link{background:none;border:0;color:var(--pri);text-decoration:underline;font:inherit;font-size:13px;padding:4px 0;cursor:pointer}
 .lrow{display:flex;justify-content:space-between;align-items:baseline}.lrow label{margin-bottom:6px}
 #save,#fiSave{flex:1 1 100%}
+#nDlg{width:min(420px,94vw);padding:0;border:0;border-radius:16px;overflow:hidden}
+#nDlg .kchat{background:#b2c7da;padding:14px 12px 10px}
+#nDlg .khead{font-size:13px;color:#33475b;margin-bottom:8px;text-align:center}
+#nDlg .kbub{position:relative;margin-left:auto;max-width:92%;background:#fee500;border-radius:14px 4px 14px 14px;padding:4px}
+#nDlg .kbub textarea{background:transparent;border:0;color:#191919;font-size:15px;line-height:1.5;min-height:170px;resize:vertical;padding:8px 10px}
+#nDlg .kbub textarea:focus{outline:2px solid #3c1e1e33;border-radius:10px}
+#nDlg .ktip{font-size:12px;color:#33475b;text-align:right;margin-top:6px}
+#nDlg .btns{padding:10px 12px 14px;margin:0;background:var(--bg)}
+#nDlg .kbtn{background:#fee500;color:#191919;border-color:#fee500}
 </style>
 </head>
 <body>
@@ -219,6 +228,9 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
 <dialog id="sDlg"><h3>보내기·저장</h3><p class="note">보내기 → 카톡·메일 선택</p>
 <div class="btns" style="flex-direction:column"><button class="btn p" data-k="xp">엑셀 + PDF 보내기</button><button class="btn" data-k="p">PDF만 보내기</button><button class="btn" data-k="x">엑셀만 보내기</button><button class="btn" data-k="sxp">휴대폰에 저장(엑셀·PDF)</button><button class="btn" data-k="">닫기</button></div></dialog>
 <div id="stage" class="stage" aria-hidden="true"></div>
+<dialog id="nDlg"><div class="kchat"><div class="khead">미작성 독촉 · 문구를 눌러 고친 뒤 보내세요</div>
+<div class="kbub"><textarea id="nTxt" aria-label="독촉 문구"></textarea></div><div class="ktip"><button class="link" id="nReset" style="font-size:12px">기본 문구로 되돌리기</button></div></div>
+<div class="btns"><button class="btn kbtn" id="nSend" style="flex:1 1 100%">💬 카톡으로 보내기</button><button class="btn" id="nCopy" style="flex:1">복사</button><button class="btn" id="nClose" style="flex:1">닫기</button></div></dialog>
 <dialog id="dlg"><h3 id="dlgT"></h3><pre id="dlgB"></pre><div class="btns"><button class="btn p" id="dlgCopy">복사</button><button class="btn" id="dlgClose">닫기</button></div></dialog>
 
 <script>
@@ -614,9 +626,13 @@ async function kakaoSend(t){await loadJS('https://t1.kakaocdn.net/kakao_js_sdk/2
   const url=location.href.split('#')[0];K.Share.sendDefault({objectType:'text',text:t.slice(0,200),link:{mobileWebUrl:url,webUrl:url},buttonTitle:'계획 작성하기'})}
 /* 독촉: 카톡으로 바로(키 있으면 카카오 공유, 안드로이드는 카톡 공유 화면 직행, 아이폰은 복사 후 카톡 열기) */
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}x.remove();return ok}}
-$('nag').addEventListener('click',async()=>{const t=nagText(),ua=navigator.userAgent;
+$('nag').addEventListener('click',()=>{$('nTxt').value=nagText();$('nDlg').showModal?.()});
+$('nReset').addEventListener('click',()=>{$('nTxt').value=nagText()});
+$('nClose').addEventListener('click',()=>$('nDlg').close());
+$('nCopy').addEventListener('click',async()=>{toast(await copyText($('nTxt').value)?'복사했습니다. 카톡방에 붙여넣기 하세요.':'길게 눌러 직접 복사하세요.')});
+$('nSend').addEventListener('click',async()=>{const t=$('nTxt').value.trim(),ua=navigator.userAgent;if(!t)return toast('보낼 문구를 입력하세요.');$('nDlg').close();
   try{if(cfg.kakaoKey&&window===top)return await kakaoSend(t);
-    if(/Android/i.test(ua)&&window===top){location.href='intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT='+encodeURIComponent(t)+';package=com.kakao.talk;end';return}
+    if(/Android/i.test(ua)&&window===top){/* 매번 대화방 선택: 시스템 공유창 → 카카오톡 → 대화방 선택(카톡 앱 지정·자동 전송 없음) */if(navigator.share){try{await navigator.share({text:t})}catch(e){if(e.name!=='AbortError')throw e}return}location.href='intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT='+encodeURIComponent(t)+';end';return}
     if(/iPhone|iPad|iPod/i.test(ua)&&window===top){await copyText(t);toast('독촉문을 복사했습니다. 카톡방에서 붙여넣기 하세요.');setTimeout(()=>location.href='kakaotalk://',400);return}
     const ok=await copyText(t);showText(ok?'독촉문 복사됨 · PC 카톡방에 붙여넣기(Ctrl+V)':'독촉 메시지(복사해서 카톡방에 붙여넣기)',t)}
   catch(e){showText('독촉 메시지(복사해서 카톡방에 붙여넣기)',t)}});
