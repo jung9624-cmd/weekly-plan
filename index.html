@@ -190,6 +190,7 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     <div class="btns" style="margin-top:0">
       <button class="btn p" id="share">📤 보내기·저장</button>
       <button class="btn w" id="nag">🔔 미작성 독촉</button>
+      <button class="btn" id="impBtn" hidden>📥 자료 파일 불러오기</button><button class="btn" id="expBtn" hidden>📦 자료 파일 내보내기</button>
     </div>
     <div class="sheet"><table id="tbl"></table></div>
   </section>
@@ -243,7 +244,7 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
 <input type="file" id="impFile" accept=".json,.txt,application/json,text/plain" multiple hidden>
 <div class="toast" id="toast" role="status"></div>
 <dialog id="sDlg"><h3>보내기·저장</h3><p class="note">보내기 → 카톡·메일 선택</p>
-<div class="btns" style="flex-direction:column"><button class="btn p" data-k="xp">엑셀 + PDF 보내기</button><button class="btn" data-k="p">PDF만 보내기</button><button class="btn" data-k="x">엑셀만 보내기</button><button class="btn" data-k="sxp" id="saveLocalBtn">휴대폰에 저장(엑셀·PDF)</button><button class="btn" data-k="j">📦 자료 파일 내보내기(휴대폰↔PC 옮기기)</button><button class="btn" data-k="i">📥 자료 파일 불러오기(받은 파일 합치기)</button><button class="btn" data-k="">닫기</button></div></dialog>
+<div class="btns" style="flex-direction:column"><button class="btn p" data-k="sx" id="extX" hidden>엑셀로 저장</button><button class="btn p" data-k="sp" id="extP" hidden>PDF로 저장</button><button class="btn p" data-k="xp">엑셀 + PDF 보내기</button><button class="btn" data-k="p">PDF만 보내기</button><button class="btn" data-k="x">엑셀만 보내기</button><button class="btn" data-k="sxp" id="saveLocalBtn">휴대폰에 저장(엑셀·PDF)</button><button class="btn" data-k="j">📦 자료 파일 내보내기(휴대폰↔PC 옮기기)</button><button class="btn" data-k="i">📥 자료 파일 불러오기(받은 파일 합치기)</button><button class="btn" data-k="">닫기</button></div></dialog>
 <div id="stage" class="stage" aria-hidden="true"></div>
 <dialog id="nDlg"><div class="kchat"><div class="khead">미작성 독촉 · 문구를 눌러 고친 뒤 보내세요</div>
 <div class="kbub"><textarea id="nTxt" aria-label="독촉 문구"></textarea></div><div class="ktip"><button class="link" id="nReset" style="font-size:12px">기본 문구로 되돌리기</button></div></div>
@@ -763,7 +764,11 @@ $('cfgExp').addEventListener('click',()=>{if(!cfg.api)collectRows();cfg.office=$
 $('bakExp').addEventListener('click',()=>{const keys={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^wp\./.test(k)&&!/^wp\.c\./.test(k))keys[k]=localStorage.getItem(k)}
   const d=new Date();giveFile(`주간회의백업_${cfg.office||DEF_OFFICE}_${ymd(d).replace(/-/g,'')}`,{app:'weekly-plan-backup',v:1,keys,at:Date.now()})});
 $('saveCfg2').addEventListener('click',()=>$('saveCfg').click());
-if(IS_EXT){$('ownerOff').hidden=true;$('nag').hidden=true}/* PC 확장프로그램: 카톡 독촉 불가 → 버튼 없음 */
+if(IS_EXT){$('ownerOff').hidden=true;$('nag').hidden=true;
+  /* PC 확장프로그램: [저장] 안에는 엑셀·PDF 저장 2개만, 자료 파일 주고받기는 취합 탭 버튼으로 */
+  $('share').textContent='💾 엑셀·PDF 저장';$('sDlg').querySelector('h3').textContent='저장(다운로드 폴더)';$('sDlg').querySelector('p.note').hidden=true;
+  $('sDlg').querySelectorAll('button[data-k]').forEach(b=>b.hidden=!['sx','sp',''].includes(b.dataset.k));
+  $('impBtn').hidden=$('expBtn').hidden=false;$('impBtn').addEventListener('click',()=>$('impFile').click());$('expBtn').addEventListener('click',()=>exportData(null))}/* PC 확장프로그램: 카톡 독촉 불가 → 버튼 없음 */
 $('presetDef').addEventListener('click',()=>{if(cfg.api)return toast('서버 연결 중에는 구글 시트 설정이 기준입니다.');if(!confirm('지사명·행 구성을 의성군위지사 기본값으로 되돌릴까요? (작성 자료는 지워지지 않습니다)'))return;
   cfg.office=DEF_OFFICE;cfg.rows=JSON.parse(JSON.stringify(DEF_ROWS));cfg.farmOn=true;LS.set('wp.cfg',cfg);renderCfg();render();toast('기본 구성으로 되돌렸습니다.')});
 /* 설정 탭: 만든 사람(취합 담당 PIN 확인된 휴대폰)만. 맨 아래 버전 글자를 5번 누르면 PIN 확인 */
