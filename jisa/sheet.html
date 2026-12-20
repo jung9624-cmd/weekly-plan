@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주간회의 지사 서버 만들기</title>
+<link rel="icon" href="../icon.svg">
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Malgun Gothic","맑은 고딕",sans-serif;background:#f4f7fb;color:#122b4a}
+.w{max-width:640px;margin:0 auto;padding:24px 16px 40px}
+h1{font-size:22px;color:#0b4ea2;margin:0 0 6px}
+.card{background:#fff;border:1px solid #d6dee8;border-radius:14px;padding:18px;margin:14px 0}
+.need{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.need div{background:#f1f5fa;border-radius:10px;padding:10px 12px;font-size:14px}
+.need b{display:block;font-size:15px;color:#0b4ea2}
+a.big{display:block;text-align:center;background:#0b4ea2;color:#fff;text-decoration:none;font-weight:700;font-size:18px;padding:15px;border-radius:12px;margin:8px 0}
+ol{padding-left:22px;line-height:1.75;font-size:15px;margin:6px 0}
+.note{font-size:13px;color:#5b6b7c}
+.warn{background:#fff6d6;border-radius:10px;padding:10px 12px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>📋 주간회의 앱 · 우리 지사 서버 만들기</h1>
+  <p class="note">지사 취합 담당자 1명이 PC에서 처음 한 번만 합니다. 코딩은 필요 없습니다.</p>
+
+  <div class="card need">
+    <div><b>필요한 것</b>구글(Gmail) 계정 1개<br>없으면 무료 가입</div>
+    <div><b>걸리는 시간</b>약 10분</div>
+    <div><b>비용</b>없음(무료)</div>
+    <div><b>직원</b>가입 없음 · 링크만 누르면 끝</div>
+  </div>
+
+  <div class="card">
+    <a class="big" id="copy" href="#">① 구글 시트 사본 만들기</a>
+    <p class="note" id="copyNote">구글에 로그인된 상태에서 누르면 「사본 만들기」 창이 뜹니다. 이름을 「○○지사 주간회의」로 바꾸고 [사본 만들기].</p>
+    <ol start="2">
+      <li>시트 위 메뉴 <b>[📋 주간회의] → ① 처음 설정하기</b> → 권한 허용<br><span class="note">「Google에서 확인하지 않은 앱」이 뜨면 <b>고급 → ○○(으)로 이동(안전하지 않음) → 허용</b>. 내가 만든 시트라서 항상 나오는 안내입니다.</span></li>
+      <li><b>'설정' 탭</b>에서 지사명, 부서 이름, 취합 담당 PIN만 바꾸기</li>
+      <li>메뉴 <b>[📋 주간회의] → 웹 앱 배포 방법 보기</b> 대로 배포(실행: 나 / 액세스: <b>모든 사용자</b>)</li>
+      <li>메뉴 <b>[📋 주간회의] → ② 지사 키 보기·복사</b> → 「직원용 카톡 문구」를 지사 단톡방에 붙여넣기</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <a class="big" href="guide.pdf" style="background:#fff;color:#0b4ea2;border:2px solid #0b4ea2">그림으로 보는 설치·사용 안내(PDF)</a>
+    <p class="warn">회사 PC에서 구글 사이트가 막혀 있으면 개인 PC나 휴대폰 데이터로 접속해서 만드세요. 만든 뒤에는 직원 휴대폰에서 그대로 쓰면 됩니다.</p>
+    <p class="note">사본 버튼이 안 되면: 새 구글 시트 → 확장 프로그램 → Apps Script → <a href="Code.gs.txt">서버 코드</a> 전체 복사·붙여넣기 → 저장 → 시트를 새로고침하면 [📋 주간회의] 메뉴가 생깁니다.</p>
+  </div>
+</div>
+<script>
+// 원본(템플릿) 시트 ID: 코드가 들어 있는 원본 시트를 '링크가 있는 모든 사용자 · 뷰어'로 공유한 뒤 ID를 넣는다
+const TEMPLATE_ID='';
+const a=document.getElementById('copy');
+if(TEMPLATE_ID)a.href='https://docs.google.com/spreadsheets/d/'+TEMPLATE_ID+'/copy';
+else{a.href='Code.gs.txt';a.textContent='① 서버 코드 열기(원본 시트 준비 중)';document.getElementById('copyNote').textContent='원본 시트 사본 링크를 준비 중입니다. 지금은 아래 「사본 버튼이 안 되면」 방법으로 만드세요.'}
+</script>
+</body>
+</html>

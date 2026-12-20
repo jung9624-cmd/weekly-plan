@@ -1,6 +1,7 @@
 /**
  * 주간회의 앱 전국 지사판 - 지사 서버(Google Apps Script)
- * 1) 새 구글 시트(이름 예: ○○지사 주간회의) > 확장 프로그램 > Apps Script 에 이 파일 내용 전체를 붙여넣고 저장
+ * 쉬운 방법: 원본 시트 '사본 만들기'(코드가 함께 복사됨) → 시트 위 메뉴 [📋 주간회의] 로 설정·키 확인 (안내: APP_URL + 'sheet.html')
+ * 직접 만들 때: 1) 새 구글 시트(이름 예: ○○지사 주간회의) > 확장 프로그램 > Apps Script 에 이 파일 내용 전체를 붙여넣고 저장
  * 2) 위쪽 함수 목록에서 setup 선택 > 실행(권한 승인) → 시트에 '설정' 탭 등이 생김
  * 3) '설정' 탭: 지사명, 부서 행(B열), 취합 담당 PIN(0000 → 바꾸기), 담당자 메일 입력
  * 4) 배포 > 새 배포 > 유형 '웹 앱' > 실행: 나 / 액세스 권한: 모든 사용자 > 배포 → 웹 앱 URL 복사
@@ -797,3 +798,41 @@ function setFirebaseKey() {
 /** 시험용: 등록된 모든 기기에 시험 알림 */
 function testPush() { Logger.log('보낸 건수: ' + sendPush_(readCfg_(), '시험 알림', '주간회의 앱 알림 시험입니다.', null)); }
 
+
+
+/* ---------- 시트 메뉴(코딩 없이 쓰기) ---------- */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('📋 주간회의')
+    .addItem('① 처음 설정하기', 'menuSetup')
+    .addItem('② 지사 키 보기·복사', 'menuKey')
+    .addSeparator()
+    .addItem('웹 앱 배포 방법 보기', 'menuDeploy')
+    .addItem('공지 자동작성 시험(강우량·저수율)', 'menuTestNotice')
+    .addToUi();
+}
+function menuSetup() {
+  setup();
+  const ss = SpreadsheetApp.getActive(); ss.setActiveSheet(ss.getSheetByName(SH_CFG));
+  SpreadsheetApp.getUi().alert('✅ 처음 설정 완료',
+    "'설정' 탭에서 아래 3가지만 바꾸세요.\n\n1. H5 지사명 (예: ○○지사)\n2. B열 부서 이름 (부서가 더 있으면 '향후 계획' 위에 행 삽입)\n3. H3 취합 담당 PIN (0000 → 다른 숫자)\n\n다음: 메뉴 [📋 주간회의] → '웹 앱 배포 방법 보기'", SpreadsheetApp.getUi().ButtonSet.OK);
+}
+function menuDeploy() {
+  SpreadsheetApp.getUi().alert('웹 앱 배포(처음 1번)',
+    "1. 메뉴 확장 프로그램 → Apps Script (새 탭이 열림)\n2. 오른쪽 위 파란 [배포] → [새 배포]\n3. 톱니바퀴(유형 선택) → [웹 앱]\n4. 실행 사용자: 나 / 액세스 권한이 있는 사용자: 모든 사용자\n5. [배포] → (권한 허용) → [완료]\n6. 이 시트로 돌아와 메뉴 [📋 주간회의] → '② 지사 키 보기·복사'", SpreadsheetApp.getUi().ButtonSet.OK);
+}
+function menuTestNotice() {
+  try { SpreadsheetApp.getUi().alert('공지 자동작성 결과', buildNotice_(readCfg_()), SpreadsheetApp.getUi().ButtonSet.OK); }
+  catch (e) { SpreadsheetApp.getUi().alert('아직 설정이 필요합니다: ' + e.message); }
+}
+function menuKey() {
+  const k = key_id_(), cfg = readCfg_(), link = k ? APP_URL + '?key=' + k : '';
+  const e = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const msg = '[' + (cfg.office || '우리 지사') + " 주간회의 앱]\n아래 링크를 눌러 열고, '홈 화면에 추가'하세요.\n" + link;
+  const html = k ? '<div style="font-family:sans-serif;font-size:14px;line-height:1.5">' +
+      '<b>지사 키</b><textarea id="k" readonly style="width:100%;height:54px;font-size:13px">' + e(k) + '</textarea><button onclick="cp(\'k\')">키 복사</button>' +
+      '<p style="margin:14px 0 4px"><b>직원용 카톡 문구</b> (그대로 단톡방에 붙여넣기)</p><textarea id="m" readonly style="width:100%;height:96px;font-size:13px">' + e(msg) + '</textarea><button onclick="cp(\'m\')">문구 복사</button> <span id="ok" style="color:#1e8e3e"></span>' +
+      '<p style="color:#666;font-size:12px">키를 아는 사람은 우리 지사 자료를 볼 수 있으니 지사 직원에게만 보내세요.</p></div>' +
+      '<script>function cp(id){var t=document.getElementById(id);t.select();document.execCommand("copy");document.getElementById("ok").textContent="복사했습니다"}</script>'
+    : '<div style="font-family:sans-serif;font-size:14px;line-height:1.6">아직 <b>웹 앱으로 배포</b>되지 않았습니다.<br>메뉴 [📋 주간회의] → \'웹 앱 배포 방법 보기\'대로 배포한 뒤 다시 누르세요.<br><br><span style="color:#666;font-size:12px">배포했는데도 이 창이 나오면: 배포 화면의 웹 앱 URL에서 /s/ 와 /exec 사이 글자가 지사 키입니다.</span></div>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(460).setHeight(k ? 400 : 200), '② 지사 키 보기·복사');
+}
