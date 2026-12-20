@@ -28,6 +28,8 @@ man={"manifest_version":3,"name":"지사 주간회의 취합","short_name":"주�
  "icons":{"16":"icon-16.png","32":"icon-32.png","48":"icon-48.png","128":"icon-128.png"},
  "action":{"default_title":"주간회의 열기","default_icon":{"16":"icon-16.png","32":"icon-32.png"}},
  "background":{"service_worker":"bg.js"},"permissions":[],"offline_enabled":True}
+KEY=os.environ.get("EXT_KEY","").strip()
+if KEY:man["key"]=KEY  # 고정 ID(폴더 위치가 바뀌어도 자료 유지)
 json.dump(man,open(out+'/manifest.json','w',encoding='utf-8'),ensure_ascii=False,indent=1)
 z=out.rstrip('/')+'.zip'
 with zipfile.ZipFile(z,'w',zipfile.ZIP_DEFLATED) as zf:
