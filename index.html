@@ -190,7 +190,6 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     <div class="btns" style="margin-top:0">
       <button class="btn p" id="share">📤 보내기·저장</button>
       <button class="btn w" id="nag">🔔 미작성 독촉</button>
-      <button class="btn" id="impBtn" hidden>📥 자료 파일 불러오기</button><button class="btn" id="expBtn" hidden>📦 자료 파일 내보내기</button>
     </div>
     <div class="sheet"><table id="tbl"></table></div>
   </section>
@@ -231,7 +230,7 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
 
   <label style="margin-top:22px">지사 설정 파일 · 백업</label>
     <p class="note">지사 설정 파일 = 지사명·부서 구성. 담당자 PC마다 [불러오기] 한 번이면 같은 구성으로 맞춰집니다. 전체 백업 = 이 기기에 저장된 모든 주간 자료.</p>
-    <div class="btns" style="margin-top:6px"><button class="btn" id="cfgExp">지사 설정 파일 내보내기</button><button class="btn" id="bakExp">전체 백업 저장</button><button class="btn" id="fileImp2">파일 불러오기(설정·백업·자료)</button></div>
+    <div class="btns" style="margin-top:6px"><button class="btn" id="cfgExp">지사 설정 파일 내보내기</button><button class="btn" id="bakExp">전체 백업 저장</button><button class="btn" id="fileImp2">파일 불러오기(설정·백업·자료)</button><button class="btn" id="expWeek" hidden>이 주 자료 파일 내보내기</button></div>
     <button class="btn" id="presetDef" style="margin-top:6px">의성군위지사 기본 구성으로 되돌리기</button>
   <label style="margin-top:22px">시험 자료 정리</label>
     <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="rsFarm" style="width:auto"> 농지은행 목표·실적(올해 전체)도 비우기</label>
@@ -347,7 +346,7 @@ function renderWrite(){
   $('days').innerHTML=labels.map((l,i)=>`<div><label for="day${i}">${l}</label><textarea id="day${i}"></textarea></div>`).join('');
   fillForm();
 }
-function autoBtn(){pushUI();$('expBox').hidden=!!cfg.api;{const r=cfg.rows.find(x=>x.id===$('dept').value);$('collBox').hidden=IS_EXT||!(cfg.api&&r&&r.type==='부서'&&/농지은행/.test(r.name))}/* PC 확장프로그램(내부망): 인터넷 자료 자동 불러오기 버튼 없음 */$('autoNotice').hidden=IS_EXT||$('dept').value!=='notice';$('autoWx').hidden=IS_EXT||$('dept').value!=='wx'}
+function autoBtn(){pushUI();$('expBox').hidden=!!cfg.api||IS_EXT;{const r=cfg.rows.find(x=>x.id===$('dept').value);$('collBox').hidden=IS_EXT||!(cfg.api&&r&&r.type==='부서'&&/농지은행/.test(r.name))}/* PC 확장프로그램(내부망): 인터넷 자료 자동 불러오기 버튼 없음 */$('autoNotice').hidden=IS_EXT||$('dept').value!=='notice';$('autoWx').hidden=IS_EXT||$('dept').value!=='wx'}
 function fillForm(){state.dirty=false;
   autoBtn();const isF=$('dept').value==='farm';$('normIn').hidden=isF;$('farmIn').hidden=!isF;if(isF)return renderFarmIn();
   const e=state.data[$('dept').value]||{};
@@ -756,6 +755,7 @@ async function importFiles(list){const out=[];let last=null;
   if(last&&last!==state.week)state.week=last;await loadWeek();showText('자료 파일 불러오기 결과',out.join('\n')||'불러온 파일이 없습니다.')}
 $('impFile').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)await importFiles(fs)});
 $('fileImp2').addEventListener('click',()=>$('impFile').click());
+$('expWeek').addEventListener('click',()=>exportData(null));
 function applyCfg(j){cfg.office=String(j.office||cfg.office||DEF_OFFICE);if(j.title)cfg.title=String(j.title);if(typeof j.farmOn==='boolean')cfg.farmOn=j.farmOn;
   if(!cfg.api&&Array.isArray(j.rows)&&j.rows.length)cfg.rows=j.rows.filter(r=>r&&r.id).map(r=>({id:String(r.id),name:String(r.name||''),type:r.type==='관리'?'관리':'부서'}));
   LS.set('wp.cfg',cfg);if(state.view==='cfg')renderCfg()}
@@ -768,7 +768,8 @@ if(IS_EXT){$('ownerOff').hidden=true;$('nag').hidden=true;
   /* PC 확장프로그램: [저장] 안에는 엑셀·PDF 저장 2개만, 자료 파일 주고받기는 취합 탭 버튼으로 */
   $('share').textContent='💾 엑셀·PDF 저장';$('sDlg').querySelector('h3').textContent='저장(다운로드 폴더)';$('sDlg').querySelector('p.note').hidden=true;
   $('sDlg').querySelectorAll('button[data-k]').forEach(b=>b.hidden=!['sx','sp',''].includes(b.dataset.k));
-  $('impBtn').hidden=$('expBtn').hidden=false;$('impBtn').addEventListener('click',()=>$('impFile').click());$('expBtn').addEventListener('click',()=>exportData(null))}/* PC 확장프로그램: 카톡 독촉 불가 → 버튼 없음 */
+  $('expWeek').hidden=false;
+  document.querySelector('nav [data-v=write]').textContent='자료 작성'}/* PC 확장프로그램: 카톡 독촉 불가 → 버튼 없음 */
 $('presetDef').addEventListener('click',()=>{if(cfg.api)return toast('서버 연결 중에는 구글 시트 설정이 기준입니다.');if(!confirm('지사명·행 구성을 의성군위지사 기본값으로 되돌릴까요? (작성 자료는 지워지지 않습니다)'))return;
   cfg.office=DEF_OFFICE;cfg.rows=JSON.parse(JSON.stringify(DEF_ROWS));cfg.farmOn=true;LS.set('wp.cfg',cfg);renderCfg();render();toast('기본 구성으로 되돌렸습니다.')});
 /* 설정 탭: 만든 사람(취합 담당 PIN 확인된 휴대폰)만. 맨 아래 버전 글자를 5번 누르면 PIN 확인 */
@@ -868,6 +869,7 @@ document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#v-
    정확도 개선(v30): 짧게 끊어 받고 자동 재시작(안드로이드 continuous 중복 버그 회피), 후보 5개 중 업무용어 많은 것 선택,
    업무용어·말로 하는 문장부호 교정, 사용자 교정 단어(🎤 길게 누르기) */
 (function(){
+  if(/^(chrome-extension|extension|moz-extension):$/.test(location.protocol))return; // PC 확장프로그램판: 마이크(음성입력) 없음
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   // 업무 용어: [잘못 인식되는 형태(정규식), 바른 말]
   const BASE=[
