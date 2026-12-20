@@ -346,7 +346,7 @@ function renderWrite(){
   $('days').innerHTML=labels.map((l,i)=>`<div><label for="day${i}">${l}</label><textarea id="day${i}"></textarea></div>`).join('');
   fillForm();
 }
-function autoBtn(){pushUI();$('expBox').hidden=!!cfg.api;{const r=cfg.rows.find(x=>x.id===$('dept').value);$('collBox').hidden=!(cfg.api&&r&&r.type==='부서'&&/농지은행/.test(r.name))}$('autoNotice').hidden=$('dept').value!=='notice';$('autoWx').hidden=$('dept').value!=='wx'}
+function autoBtn(){pushUI();$('expBox').hidden=!!cfg.api;{const r=cfg.rows.find(x=>x.id===$('dept').value);$('collBox').hidden=IS_EXT||!(cfg.api&&r&&r.type==='부서'&&/농지은행/.test(r.name))}/* PC 확장프로그램(내부망): 인터넷 자료 자동 불러오기 버튼 없음 */$('autoNotice').hidden=IS_EXT||$('dept').value!=='notice';$('autoWx').hidden=IS_EXT||$('dept').value!=='wx'}
 function fillForm(){state.dirty=false;
   autoBtn();const isF=$('dept').value==='farm';$('normIn').hidden=isF;$('farmIn').hidden=!isF;if(isF)return renderFarmIn();
   const e=state.data[$('dept').value]||{};
@@ -763,7 +763,7 @@ $('cfgExp').addEventListener('click',()=>{if(!cfg.api)collectRows();cfg.office=$
 $('bakExp').addEventListener('click',()=>{const keys={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^wp\./.test(k)&&!/^wp\.c\./.test(k))keys[k]=localStorage.getItem(k)}
   const d=new Date();giveFile(`주간회의백업_${cfg.office||DEF_OFFICE}_${ymd(d).replace(/-/g,'')}`,{app:'weekly-plan-backup',v:1,keys,at:Date.now()})});
 $('saveCfg2').addEventListener('click',()=>$('saveCfg').click());
-if(IS_EXT)$('ownerOff').hidden=true;
+if(IS_EXT){$('ownerOff').hidden=true;$('nag').hidden=true}/* PC 확장프로그램: 카톡 독촉 불가 → 버튼 없음 */
 $('presetDef').addEventListener('click',()=>{if(cfg.api)return toast('서버 연결 중에는 구글 시트 설정이 기준입니다.');if(!confirm('지사명·행 구성을 의성군위지사 기본값으로 되돌릴까요? (작성 자료는 지워지지 않습니다)'))return;
   cfg.office=DEF_OFFICE;cfg.rows=JSON.parse(JSON.stringify(DEF_ROWS));cfg.farmOn=true;LS.set('wp.cfg',cfg);renderCfg();render();toast('기본 구성으로 되돌렸습니다.')});
 /* 설정 탭: 만든 사람(취합 담당 PIN 확인된 휴대폰)만. 맨 아래 버전 글자를 5번 누르면 PIN 확인 */
