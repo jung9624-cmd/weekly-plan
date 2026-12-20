@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""전국 지사판(jisa/) 만들기: 군위지사 운영판 index.html을 그대로 두고 변환본을 jisa/index.html로 만든다.
+"""전국 지사판(jisa/) 만들기: 의성군위지사 운영판 index.html을 그대로 두고 변환본을 jisa/index.html로 만든다.
 
   python3 tools/build_jisa.py
 
 차이점
 - 서버 주소 고정값 없음 → 첫 실행 때 '지사 키'(Apps Script 배포 ID 또는 /exec 주소) 입력, ?key= 링크로 자동 연결
 - 지사명·시작 주는 지사 서버('설정' 탭)에서 받음. 부서 행 구성도 서버 기준(기존과 같음)
-- 저장 공간(localStorage) 키 앞에 'n.'을 붙여 같은 휴대폰의 군위지사판과 섞이지 않게 함
+- 저장 공간(localStorage) 키 앞에 'n.'을 붙여 같은 휴대폰의 의성군위지사판과 섞이지 않게 함
 - 의성·군위 전용 값(하천 지구, 음성 교정 지명, 시작 주 2027-01-04, 첫 주 예시 자료) 제거
 """
 import pathlib, re, sys
