@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
+#expBox[hidden],#saveLocalBtn[hidden]{display:none}
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#101418,#e8edf3);--mute:light-dark(#5b6672,#9aa7b4);--line:light-dark(#d7dde4,#2a3644);--card:light-dark(#f3f6f9,#17222e);--pri:#0b4ea2;--pri2:light-dark(#e3edfa,#14304f);--ok:#1b7f4b;--warn:#c4361c;--hl:#ffd84a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -175,6 +176,7 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     </div>
     <div class="btns" id="collBox" hidden><button class="btn" id="fillNotice" style="flex:1">🌧️ 강우량·저수율 → 공지사항</button><button class="btn" id="fillWx" style="flex:1">⛅ 기상예보 → 기상예보</button></div>
     <div class="meta" id="saved"></div>
+    <div class="btns" id="expBox" hidden><button class="btn" id="expMine" style="flex:1">📦 이 부서 자료를 파일로 내보내기(취합 담당에게 전달)</button></div>
     </div>
     <div id="farmIn" hidden>
       <p class="note" id="fiNote"></p>
@@ -199,6 +201,16 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
   </section>
 
   <section id="v-cfg" hidden>
+    <label for="office" style="margin-top:0">지사명(앱 제목에 표시)</label>
+    <input id="office" placeholder="예) 의성군위지사">
+    <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="farmOn" style="width:auto"> 농지은행 탭·농지은행사업 입력 사용</label>
+        <label for="docTitle">문서 제목</label>
+    <input id="docTitle">
+    <label>행 구성(위에서부터 표 순서) · 구분</label>
+    <div id="rowsCfg"></div>
+    <div class="btns"><button class="btn" id="addRow">행 추가</button><button class="btn p" id="saveCfg">설정 저장</button></div>
+    <p class="note">서버 없이 쓸 때(이 기기 저장)만 행 구성을 바꿀 수 있습니다. 서버 연결 시에는 구글 시트의 '설정' 탭이 기준입니다. 부서 이름·개수는 지사에 맞게 고치세요(엑셀·PDF 행도 따라 바뀝니다).</p>
+    <label style="margin-top:22px">서버·알림 연결(선택)</label>
     <label for="api">서버 주소(Google Apps Script 웹앱 URL)</label>
     <input id="api" placeholder="https://script.google.com/macros/s/.../exec">
     <p class="note">비워 두면 이 기기에만 저장되는 체험 모드로 동작합니다. 서버를 연결하면 모든 부서가 같은 자료를 봅니다.</p>
@@ -214,12 +226,12 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     <div class="btns"><button class="btn" id="rivFind">관측소 찾기·연결 시험</button></div>
     <div id="rivOut" class="note" style="white-space:pre-wrap"></div>
     <p class="note">키는 이 기기에만 저장됩니다. 관측소코드를 비우면 [관측소 찾기]에서 가장 가까운 곳을 자동으로 채웁니다. 하상고(사업지점 최심하상고, EL.m)를 넣어야 실제 수심이 나옵니다. 없으면 관측소 수위로 표시합니다. 하폭까지 넣으면 유속을 추정합니다.</p>
-        <label for="docTitle">문서 제목</label>
-    <input id="docTitle">
-    <label>행 구성(위에서부터 표 순서) · 구분</label>
-    <div id="rowsCfg"></div>
-    <div class="btns"><button class="btn" id="addRow">행 추가</button><button class="btn p" id="saveCfg">설정 저장</button></div>
-    <p class="note">체험 모드에서만 행 구성을 바꿀 수 있습니다. 서버 연결 시에는 구글 시트의 '설정' 탭이 기준입니다.</p>
+    <div class="btns"><button class="btn p" id="saveCfg2">설정 저장</button></div>
+
+  <label style="margin-top:22px">지사 설정 파일 · 백업</label>
+    <p class="note">지사 설정 파일 = 지사명·부서 구성. 담당자 PC마다 [불러오기] 한 번이면 같은 구성으로 맞춰집니다. 전체 백업 = 이 기기에 저장된 모든 주간 자료.</p>
+    <div class="btns" style="margin-top:6px"><button class="btn" id="cfgExp">지사 설정 파일 내보내기</button><button class="btn" id="bakExp">전체 백업 저장</button><button class="btn" id="fileImp2">파일 불러오기(설정·백업·자료)</button></div>
+    <button class="btn" id="presetDef" style="margin-top:6px">의성군위지사 기본 구성으로 되돌리기</button>
   <label style="margin-top:22px">시험 자료 정리</label>
     <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="rsFarm" style="width:auto"> 농지은행 목표·실적(올해 전체)도 비우기</label>
     <div class="btns" style="margin-top:6px"><button class="btn w" id="resetWeek">🗑 이 주 작성 내용 전체 초기화</button></div>
@@ -228,9 +240,10 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
 <footer class="foot"><span id="ver">의성군위지사 주간회의 · 앱 버전 v.2027.1.1</span><br>© 2026 정월표. All rights reserved.<br>무단 복제·배포·수정을 금합니다.</footer>
 
 <div id="print"></div>
+<input type="file" id="impFile" accept=".json,.txt,application/json,text/plain" multiple hidden>
 <div class="toast" id="toast" role="status"></div>
 <dialog id="sDlg"><h3>보내기·저장</h3><p class="note">보내기 → 카톡·메일 선택</p>
-<div class="btns" style="flex-direction:column"><button class="btn p" data-k="xp">엑셀 + PDF 보내기</button><button class="btn" data-k="p">PDF만 보내기</button><button class="btn" data-k="x">엑셀만 보내기</button><button class="btn" data-k="sxp">휴대폰에 저장(엑셀·PDF)</button><button class="btn" data-k="">닫기</button></div></dialog>
+<div class="btns" style="flex-direction:column"><button class="btn p" data-k="xp">엑셀 + PDF 보내기</button><button class="btn" data-k="p">PDF만 보내기</button><button class="btn" data-k="x">엑셀만 보내기</button><button class="btn" data-k="sxp" id="saveLocalBtn">휴대폰에 저장(엑셀·PDF)</button><button class="btn" data-k="j">📦 자료 파일 내보내기(휴대폰↔PC 옮기기)</button><button class="btn" data-k="i">📥 자료 파일 불러오기(받은 파일 합치기)</button><button class="btn" data-k="">닫기</button></div></dialog>
 <div id="stage" class="stage" aria-hidden="true"></div>
 <dialog id="nDlg"><div class="kchat"><div class="khead">미작성 독촉 · 문구를 눌러 고친 뒤 보내세요</div>
 <div class="kbub"><textarea id="nTxt" aria-label="독촉 문구"></textarea></div><div class="ktip"><button class="link" id="nReset" style="font-size:12px">기본 문구로 되돌리기</button></div></div>
@@ -257,13 +270,18 @@ d4:{plan:"① 농촌중심지(군위읍): 공사 중지(BF인증 협의 중), �
 {
 const $=id=>document.getElementById(id);
 const DOW=['월','화','수','목','금'];
+/* 엣지·크롬 확장프로그램(내부망 PC)으로 실행 중인지: 서버 없이 이 PC에 저장 */
+const IS_EXT=/^(chrome-extension|extension|moz-extension):$/.test(location.protocol);
+const IS_MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const DEF_ROWS=[{id:'wx',name:'기상예보',type:'관리'},{id:'notice',name:'공지사항',type:'관리'},{id:'d1',name:'농지은행\n관리부',type:'부서'},{id:'d2',name:'농어촌\n사업부',type:'부서'},{id:'d3',name:'수자원\n관리부',type:'부서'},{id:'d4',name:'군위지부',type:'부서'},{id:'future',name:'향후 계획',type:'관리'}];
 /* 서버 주소 기본값: 여기 넣어 두면 담당자는 설정 없이 바로 사용 */
 const DEFAULT_API='https://script.google.com/macros/s/AKfycbw3kLDcOnNZEOTHhvA6-JUUU1hnBErgGG_kwDxUvnrqDhOp-cgd6j3EtNnGP_4-Nu8rnw/exec';
-let cfg=Object.assign({api:'',title:'주간 업무계획',rows:DEF_ROWS,adminPin:''},LS.get('wp.cfg',{}));
+const DEF_OFFICE='의성군위지사';
+const FIRST_RUN=!localStorage.getItem('wp.cfg');
+let cfg=Object.assign({api:'',title:'주간 업무계획',rows:DEF_ROWS,adminPin:'',office:DEF_OFFICE,farmOn:true},LS.get('wp.cfg',{}));
 {const q=new URLSearchParams(location.search).get('server');if(q&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q)){cfg.api=q;LS.set('wp.cfg',cfg)}}
-if(!cfg.api&&DEFAULT_API&&window===top){cfg.api=DEFAULT_API;cfg.rows=DEF_ROWS}
+if(!cfg.api&&DEFAULT_API&&window===top&&!IS_EXT){cfg.api=DEFAULT_API;cfg.rows=DEF_ROWS}
 if(!cfg.api&&!cfg.rows.some(r=>r.id==='wx'))cfg.rows=[{id:'wx',name:'기상예보',type:'관리'},...cfg.rows];
 let state={view:'write',week:null,data:{},prev:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -300,14 +318,16 @@ const store=()=>cfg.api?remote:local;
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
 const filled=e=>e&&((e.plan||'').trim()||(e.days||[]).some(x=>(x||'').trim()));
 const depts=()=>cfg.rows.filter(r=>r.type==='부서');
+const appName=()=>(cfg.office||DEF_OFFICE)+' 주간회의';
+const farmOn=()=>cfg.farmOn!==false&&depts().some(r=>/농지은행/.test(r.name));
 const farmDone=()=>!!(state.farm&&state.farm.weekly&&state.farm.weekly[state.week]);
 /* 제출 현황 대상: 각 부서 + 농지은행 사업(사업별 실적·금주 계획 저장 여부) */
 const isOwner=()=>!cfg.api||LS.get('wp.owner',0)===1;
-const units=()=>[...depts().map(r=>({id:r.id,name:r.name,done:!!filled(state.data[r.id])})),...(depts().some(r=>/농지은행/.test(r.name))?[{id:'farm',name:'농지은행 사업',done:farmDone()}]:[])];
+const units=()=>[...depts().map(r=>({id:r.id,name:r.name,done:!!filled(state.data[r.id])})),...(farmOn()?[{id:'farm',name:'농지은행 사업',done:farmDone()}]:[])];
 const missing=()=>units().filter(u=>!u.done);
 
 function renderHead(){
-  $('title').textContent='의성군위지사 주간회의';
+  $('title').textContent=appName();document.title=appName();$('ver').textContent=appName()+' · 앱 버전 v.2027.1.1'+(IS_EXT?' (PC 확장프로그램)':'');
   $('prev').disabled=state.week<=START_WEEK;
   const m=parse(state.week);$('wkLabel').textContent=`${m.getFullYear()}. ${md(m)} ~ ${md(add(m,4))}`;
   const dl=deadline(state.week),now=new Date(),left=dl-now,miss=missing();
@@ -319,14 +339,14 @@ function renderHead(){
 }
 function renderWrite(){
   const sel=$('dept'),cur=sel.value||LS.get('wp.myDept','');
-  const own=isOwner(),fr=cfg.rows.find(r=>r.type==='부서'&&/농지은행/.test(r.name));
+  const own=isOwner(),fr=farmOn()&&cfg.rows.find(r=>r.type==='부서'&&/농지은행/.test(r.name));
   sel.innerHTML=cfg.rows.filter(r=>own||r.type!=='관리').map(r=>`<option value="${esc(r.id)}">${esc(one(r.name))}${r.type==='관리'?' (취합 담당)':''}</option>`+(r===fr?`<option value="farm">${esc(one(r.name))}(농지은행사업)</option>`:'')).join('');
   if([...sel.options].some(o=>o.value===cur))sel.value=cur;
   const labels=dayLabels(state.week);
   $('days').innerHTML=labels.map((l,i)=>`<div><label for="day${i}">${l}</label><textarea id="day${i}"></textarea></div>`).join('');
   fillForm();
 }
-function autoBtn(){pushUI();{const r=cfg.rows.find(x=>x.id===$('dept').value);$('collBox').hidden=!(cfg.api&&r&&r.type==='부서'&&/농지은행/.test(r.name))}$('autoNotice').hidden=$('dept').value!=='notice';$('autoWx').hidden=$('dept').value!=='wx'}
+function autoBtn(){pushUI();$('expBox').hidden=!!cfg.api;{const r=cfg.rows.find(x=>x.id===$('dept').value);$('collBox').hidden=!(cfg.api&&r&&r.type==='부서'&&/농지은행/.test(r.name))}$('autoNotice').hidden=$('dept').value!=='notice';$('autoWx').hidden=$('dept').value!=='wx'}
 function fillForm(){state.dirty=false;
   autoBtn();const isF=$('dept').value==='farm';$('normIn').hidden=isF;$('farmIn').hidden=!isF;if(isF)return renderFarmIn();
   const e=state.data[$('dept').value]||{};
@@ -339,9 +359,12 @@ function renderSum(){
   $('tbl').innerHTML=`<thead><tr><th>일자<br>구분</th><th>금주 계획</th>${L.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${cfg.rows.map(r=>{const e=state.data[r.id]||{};const em=r.type==='부서'&&!filled(e);
   return `<tr><td class="h">${esc(r.name)}</td><td class="${em?'empty':''}">${esc(e.plan)}</td>${[0,1,2,3,4].map(i=>`<td>${esc((e.days||[])[i])}</td>`).join('')}</tr>`}).join('')}</tbody>`;
 }
-function render(){$('cfgTab').hidden=!isOwner();if(state.view==='cfg'&&!isOwner())state.view='write';renderHead();if(state.view==='write')renderWrite();if(state.view==='sum')renderSum();if(state.view==='farm')renderFarm();if(state.view==='cfg')renderCfg()}
+function showView(v){state.view=v;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));['write','sum','farm','cfg'].forEach(k=>$('v-'+k).hidden=k!==v)}
+function render(){$('cfgTab').hidden=!isOwner();document.querySelector('nav [data-v=farm]').hidden=!farmOn();if(state.view==='cfg'&&!isOwner()||state.view==='farm'&&!farmOn())showView('write');$('saveLocalBtn').textContent=IS_MOBILE?'휴대폰에 저장(엑셀·PDF)':'이 PC에 저장(엑셀·PDF)';renderHead();if(state.view==='write')renderWrite();if(state.view==='sum')renderSum();if(state.view==='farm')renderFarm();if(state.view==='cfg')renderCfg()}
 function renderCfg(){
-  $('api').value=cfg.api;$('adminPin').value=cfg.adminPin||'';$('docTitle').value=cfg.title;$('kakaoKey').value=cfg.kakaoKey||'';$('hrfcoKey').value=cfg.hrfcoKey||'';$('rivSites').value=cfg.rivSites??RIV_DEF;
+  $('api').value=cfg.api;$('office').value=cfg.office||DEF_OFFICE;$('farmOn').checked=cfg.farmOn!==false;$('adminPin').value=cfg.adminPin||'';$('docTitle').value=cfg.title;$('kakaoKey').value=cfg.kakaoKey||'';$('hrfcoKey').value=cfg.hrfcoKey||'';$('rivSites').value=cfg.rivSites??RIV_DEF;
+  renderRowsCfg()}
+function renderRowsCfg(){
   $('rowsCfg').innerHTML=cfg.rows.map((r,i)=>`<div class="cfgrow"><input id="rn${i}" value="${esc(one(r.name))}" aria-label="행 이름"><select id="rt${i}" aria-label="구분"><option${r.type==='부서'?' selected':''}>부서</option><option${r.type==='관리'?' selected':''}>관리</option></select><button class="btn" data-del="${i}" aria-label="삭제">삭제</button></div>`).join('');
 }
 async function loadWeek(){const wk=state.week;
@@ -467,7 +490,7 @@ function fweeks(d){const b=num(d.bench),cur=rate(ftotal(d,'b'),ftotal(d,'a')),w=
   const ks=Object.keys(w).filter(k=>k<=state.week).sort();return ks.map((k,i)=>({wk:k,r:w[k],lv:b?w[k]/b*100:null,gap:b!=null?w[k]-b:null,chg:i?w[k]-w[ks[i-1]]:null}))}
 function farmText(){const d=state.farm;if(!fhas(d))return '';const A=ftotal(d,'a'),Bv=ftotal(d,'b'),bench=num(d.bench);
   return `- 사업비 실적율 ${fmt1(rate(Bv,A))}%(목표 ${fmt0(A)}, 실적 ${fmt0(Bv)}백만원)`+(()=>{const wk=fweekly(d),ks=[...F_MONEY,...F_AREA].filter(i=>wk[i.id]);return ks.length?'\n[금주 실적 계획]\n'+ks.map(i=>`- ${i.n}: ${wk[i.id]}`).join('\n'):'\n[금주 실적 계획] 없음'})()}
-function farmPrint(){const d=state.farm;if(!fhas(d))return '';
+function farmPrint(){const d=state.farm;if(!farmOn()||!fhas(d))return '';
   return `<section class="pp pg2">${barRowsSVG(d,1100,true).svg.replace('<svg ','<svg style="width:100%;height:auto;display:block" ')}</section>`}
 
 /* ---------- 사업별 한 컷(소형 그래프 묶음) ---------- */
@@ -525,7 +548,7 @@ async function multiPNG(){const {svg,W,H}=barRowsSVG(state.farm||{},1000,true);
 
 /* 엑셀 2번째 시트 + 꺾은선 그래프 */
 function farmSheet(X){
-  const d=state.farm,y=fyear();if(!fhas(d))return null;
+  const d=state.farm,y=fyear();if(!farmOn()||!fhas(d))return null;
   const C=(r,c,v,s,isNum)=>{const ref=String.fromCharCode(65+c)+r;if(v==null||v==='')return `<c r="${ref}" s="${s}"/>`;
     return isNum?`<c r="${ref}" s="${s}"><v>${Math.round(v*1000)/1000}</v></c>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`};
   const R=(r,ht,cells)=>`<row r="${r}"${ht?` ht="${ht}" customHeight="1"`:''}>${cells}</row>`;
@@ -593,7 +616,7 @@ $('loadPrev').addEventListener('click',async()=>{
   try{const p=await store().load(ymd(add(parse(state.week),-7)));e=p?.[id]}catch(err){}
   if(filled(e)){$('plan').value=e.plan||'';return toast('지난주 "금주 계획"을 불러왔습니다. 일자별 계획은 새로 입력하세요.')}
   /* 지난주 자료가 없으면(첫 주 등) 원본 엑셀(1221) 내용으로 채움: ①② → 1. 2. */
-  const x=XLSX_SEED[id];if(!filled(x))return toast('지난주 작성 내용이 없습니다.');
+  const x=(cfg.office||DEF_OFFICE)===DEF_OFFICE?XLSX_SEED[id]:null;if(!filled(x))return toast('지난주 작성 내용이 없습니다.');
   const num=t=>String(t||'').replace(/([\u2460-\u2473])\s*/g,(_,c)=>(c.charCodeAt(0)-0x245F)+'. ');
   $('plan').value=num(x.plan);(x.days||[]).forEach((v,i)=>{if($('day'+i))$('day'+i).value=num(v)});state.dirty=true;
   toast('원본 엑셀 내용을 불러왔습니다. 확인·수정 후 저장하세요.')});
@@ -621,12 +644,13 @@ const pdfName=()=>fname().replace(/\.xlsx$/,'.pdf');
 const XLSX_T='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 $('share').addEventListener('click',()=>$('sDlg').showModal?.());
 $('sDlg').addEventListener('click',async e=>{const k=e.target.dataset?.k;if(k===undefined)return;$('sDlg').close();if(!k)return;
+  if(k==='j')return exportData(null);if(k==='i')return $('impFile').click();
   const text=asText(),files=[];toast('파일 만드는 중…');
   try{if(k.includes('x'))files.push(new File([buildXlsx()],fname(),{type:XLSX_T}));
     if(k.includes('p'))files.push(new File([await makePDF()],pdfName(),{type:'application/pdf'}));
     if(k[0]==='s'){if(window!==top)return toast('미리보기 화면에서는 저장이 막혀 있습니다.');files.forEach(f=>download(f,f.name));return toast('파일을 저장했습니다.')}
-    if(navigator.canShare?.({files}))await navigator.share({files,title:cfg.title,text:text.slice(0,1000)});
-    else if(window===top){files.forEach(f=>download(f,f.name));showText('이 기기는 파일 공유를 지원하지 않아 파일을 저장했습니다. 아래 내용은 메일 본문으로 쓰세요.',text)}
+    if(IS_MOBILE&&navigator.canShare?.({files}))await navigator.share({files,title:cfg.title,text:text.slice(0,1000)});
+    else if(window===top){files.forEach(f=>download(f,f.name));showText(IS_MOBILE?'이 기기는 파일 공유를 지원하지 않아 파일을 저장했습니다. 아래 내용은 메일 본문으로 쓰세요.':'파일을 저장했습니다(다운로드 폴더). 메일·메신저에 첨부하고, 아래 내용은 본문으로 쓰세요.',text)}
     else toast('미리보기 화면에서는 파일 보내기가 막혀 있습니다. 배포한 앱에서 동작합니다.')}
   catch(err){if(err.name!=='AbortError')toast('보내기 실패: '+err.message)}});
 /* 카카오톡 독촉: 카카오 키가 있으면 카톡 대화방 선택으로 바로, 없으면 공유창 */
@@ -646,12 +670,12 @@ $('nSend').addEventListener('click',async()=>{const t=$('nTxt').value.trim(),ua=
   catch(e){showText('독촉 메시지(복사해서 카톡방에 붙여넣기)',t)}});
 $('dlgClose').addEventListener('click',()=>$('dlg').close());
 $('dlgCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('dlgB').textContent);toast('복사했습니다.')}catch(e){toast('길게 눌러 직접 복사하세요.')}});
-$('rowsCfg').addEventListener('click',e=>{const i=e.target.dataset.del;if(i!==undefined){collectRows();cfg.rows.splice(+i,1);renderCfg()}});
+$('rowsCfg').addEventListener('click',e=>{const i=e.target.dataset.del;if(i!==undefined){collectRows();cfg.rows.splice(+i,1);renderRowsCfg()}});
 function collectRows(){cfg.rows=cfg.rows.map((r,i)=>$('rn'+i)?{id:r.id,name:$('rn'+i).value,type:$('rt'+i).value}:r)}
-$('addRow').addEventListener('click',()=>{collectRows();cfg.rows.push({id:'r'+Date.now(),name:'새 부서',type:'부서'});renderCfg()});
+$('addRow').addEventListener('click',()=>{collectRows();cfg.rows.push({id:'r'+Date.now(),name:'새 부서',type:'부서'});renderRowsCfg()});
 $('saveCfg').addEventListener('click',async()=>{
   if(!cfg.api)collectRows();
-  cfg.api=$('api').value.trim();cfg.adminPin=$('adminPin').value;cfg.title=$('docTitle').value.trim()||'주간 업무계획';cfg.kakaoKey=$('kakaoKey').value.trim();cfg.hrfcoKey=$('hrfcoKey').value.trim();cfg.rivSites=$('rivSites').value;
+  cfg.office=$('office').value.trim()||DEF_OFFICE;cfg.farmOn=$('farmOn').checked;cfg.api=$('api').value.trim();cfg.adminPin=$('adminPin').value;cfg.title=$('docTitle').value.trim()||'주간 업무계획';cfg.kakaoKey=$('kakaoKey').value.trim();cfg.hrfcoKey=$('hrfcoKey').value.trim();cfg.rivSites=$('rivSites').value;
   if(cfg.api){try{const c=await remote.config();cfg.rows=c.rows;cfg.push=c.push||null;if(c.title)cfg.title=c.title;toast('서버에 연결했습니다.')}catch(e){toast('서버 연결 실패: '+e.message)}}else toast('설정을 저장했습니다.');
   LS.set('wp.cfg',cfg);loadWeek()});
 
@@ -686,6 +710,62 @@ $('fiSave').addEventListener('click',async()=>{const d=fiData();d.by='';d.at=Dat
   const b=$('fiSave');b.disabled=true;LS.set('wp.myDept','farm');
   try{state.farm=await farmStore.save(fyear(),d,'')||d;if(cfg.api)LS.set('wp.c.farm.'+fyear(),state.farm);toast('농지은행 실적과 금주 계획을 저장했습니다.');state.dirty=false;renderHead();renderFarmIn()}
   catch(e){toast('저장 실패: '+e.message)}finally{b.disabled=false}});
+/* ---------- 자료 파일 주고받기(휴대폰 앱 ↔ PC 확장프로그램, 부서 PC → 취합 담당) ----------
+   파일 1개 = 한 주 자료(부서별 행 + 농지은행). 불러오면 부서별로 '더 최근에 저장된 것'만 반영 */
+const MMDD=w=>w.slice(5).replace('-','');
+async function giveFile(name,obj){const txt=JSON.stringify(obj);
+  const fj=new File([txt],name+'.json',{type:'application/json'}),ft=new File([txt],name+'.txt',{type:'text/plain'});
+  if(IS_MOBILE&&window===top){for(const f of [fj,ft])if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:name})}catch(e){if(e.name!=='AbortError')toast('보내기 실패: '+e.message)}return}}
+  if(window!==top)return toast('미리보기 화면에서는 파일 저장이 막혀 있습니다.');
+  download(fj,fj.name);toast('파일을 저장했습니다(다운로드 폴더): '+fj.name)}
+function exportData(ids){const pick={};for(const r of cfg.rows){if(ids&&!ids.includes(r.id))continue;const e=state.data[r.id];if(filled(e))pick[r.id]=e}
+  const withFarm=farmOn()&&(!ids||ids.includes('farm'))&&fhas(state.farm);
+  if(!Object.keys(pick).length&&!withFarm)return toast('내보낼 작성 내용이 없습니다. 먼저 저장하세요.');
+  const lab=ids?one(ids[0]==='farm'?'농지은행사업':(cfg.rows.find(r=>r.id===ids[0])?.name||'')):'전체';
+  giveFile(`주간자료_${cfg.office||DEF_OFFICE}_${MMDD(state.week)}_${lab}`,{app:'weekly-plan',v:1,office:cfg.office||DEF_OFFICE,week:state.week,rows:cfg.rows,data:pick,farm:withFarm?{year:fyear(),data:state.farm}:null,at:Date.now()})}
+$('expMine').addEventListener('click',()=>{const id=$('dept').value;if(id!=='farm'&&!filled(state.data[id]))return toast('먼저 [저장·제출]을 누르세요.');exportData([id])});
+async function importData(f){const wk=f.week;if(!/^\d{4}-\d{2}-\d{2}$/.test(wk||''))throw new Error('주차 정보가 없는 파일');
+  let cur={};try{cur=await store().load(wk)||{}}catch(e){if(cfg.api)throw e}
+  let took=0,same=0,skip=0;const names=[];
+  for(const [id,e] of Object.entries(f.data||{})){if(!filled(e))continue;
+    let row=cfg.rows.find(r=>r.id===id);
+    if(!row){const fr=(f.rows||[]).find(r=>r.id===id);if(cfg.api||!fr){skip++;continue}row={id,name:String(fr.name||id),type:fr.type==='관리'?'관리':'부서'};cfg.rows.push(row);LS.set('wp.cfg',cfg)}
+    const c=cur[id];if(filled(c)&&(+c.at||0)>=(+e.at||0)){same++;continue}
+    const ent={plan:String(e.plan||''),days:[0,1,2,3,4].map(i=>String((e.days||[])[i]||'')),by:String(e.by||''),at:+e.at||Date.now()};
+    if(cfg.api)cur=await remote.save(wk,id,ent,row.type==='관리'?cfg.adminPin:'')||cur;else{cur[id]=ent}
+    took++;names.push(one(row.name))}
+  if(!cfg.api)LS.set('wp.data.'+wk,cur);else LS.set('wp.c.wk.'+wk,cur);
+  if(f.farm&&f.farm.data&&farmOn()){const y=+f.farm.year||+wk.slice(0,4),inc=f.farm.data;let fc={};try{fc=await farmStore.load(y)||{}}catch(e){}
+    const newer=(+inc.at||0)>(+fc.at||0),base=newer?Object.assign({},fc,inc):Object.assign({},inc,fc);
+    ['weekly','weekRates','months','itemMonths'].forEach(k=>base[k]=newer?Object.assign({},fc[k]||{},inc[k]||{}):Object.assign({},inc[k]||{},fc[k]||{}));
+    if(newer||Object.keys(inc.weekly||{}).some(w=>!(fc.weekly||{})[w])){await farmStore.save(y,base,'');if(cfg.api)LS.set('wp.c.farm.'+y,base);took++;names.push('농지은행사업')}else same++}
+  return {wk,took,same,skip,names}}
+async function importFiles(list){const out=[];let last=null;
+  for(const file of list){let j;try{j=JSON.parse(await file.text())}catch(e){out.push(file.name+': 읽을 수 없는 파일');continue}
+    try{
+      if(j&&j.app==='weekly-plan-config'){applyCfg(j);out.push('지사 설정을 적용했습니다: '+(cfg.office||''));continue}
+      if(j&&j.app==='weekly-plan-backup'){if(cfg.api){out.push('서버 연결 중에는 백업 복원을 하지 않습니다.');continue}
+        if(!confirm('백업 파일로 이 기기의 자료를 덮어쓸까요? (백업에 없는 자료는 그대로 둡니다)'))continue;
+        Object.entries(j.keys||{}).forEach(([k,v])=>{if(/^wp\./.test(k)&&typeof v==='string')localStorage.setItem(k,v)});cfg=Object.assign(cfg,LS.get('wp.cfg',{}));out.push('백업을 복원했습니다.');continue}
+      if(!j||j.app!=='weekly-plan')throw new Error('주간회의 자료 파일이 아닙니다');
+      if(j.office&&cfg.office&&j.office!==cfg.office&&!confirm(`다른 지사(${j.office}) 파일입니다. 그래도 합칠까요?`))continue;
+      const r=await importData(j);last=r.wk;const m=parse(r.wk);
+      out.push(`${md(m)}(월) 주: ${r.took?r.names.join('·')+' 반영':'새로 반영할 내용 없음'}${r.same?` · ${r.same}건은 이미 최신`:''}${r.skip?` · ${r.skip}건은 행 구성에 없음(건너뜀)`:''}`)}
+    catch(e){out.push(file.name+': '+e.message)}}
+  if(last&&last!==state.week)state.week=last;await loadWeek();showText('자료 파일 불러오기 결과',out.join('\n')||'불러온 파일이 없습니다.')}
+$('impFile').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)await importFiles(fs)});
+$('fileImp2').addEventListener('click',()=>$('impFile').click());
+function applyCfg(j){cfg.office=String(j.office||cfg.office||DEF_OFFICE);if(j.title)cfg.title=String(j.title);if(typeof j.farmOn==='boolean')cfg.farmOn=j.farmOn;
+  if(!cfg.api&&Array.isArray(j.rows)&&j.rows.length)cfg.rows=j.rows.filter(r=>r&&r.id).map(r=>({id:String(r.id),name:String(r.name||''),type:r.type==='관리'?'관리':'부서'}));
+  LS.set('wp.cfg',cfg);if(state.view==='cfg')renderCfg()}
+$('cfgExp').addEventListener('click',()=>{if(!cfg.api)collectRows();cfg.office=$('office').value.trim()||DEF_OFFICE;cfg.farmOn=$('farmOn').checked;LS.set('wp.cfg',cfg);
+  giveFile('지사설정_'+cfg.office,{app:'weekly-plan-config',v:1,office:cfg.office,title:cfg.title,farmOn:cfg.farmOn,rows:cfg.rows,at:Date.now()})});
+$('bakExp').addEventListener('click',()=>{const keys={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^wp\./.test(k)&&!/^wp\.c\./.test(k))keys[k]=localStorage.getItem(k)}
+  const d=new Date();giveFile(`주간회의백업_${cfg.office||DEF_OFFICE}_${ymd(d).replace(/-/g,'')}`,{app:'weekly-plan-backup',v:1,keys,at:Date.now()})});
+$('saveCfg2').addEventListener('click',()=>$('saveCfg').click());
+if(IS_EXT)$('ownerOff').hidden=true;
+$('presetDef').addEventListener('click',()=>{if(cfg.api)return toast('서버 연결 중에는 구글 시트 설정이 기준입니다.');if(!confirm('지사명·행 구성을 의성군위지사 기본값으로 되돌릴까요? (작성 자료는 지워지지 않습니다)'))return;
+  cfg.office=DEF_OFFICE;cfg.rows=JSON.parse(JSON.stringify(DEF_ROWS));cfg.farmOn=true;LS.set('wp.cfg',cfg);renderCfg();render();toast('기본 구성으로 되돌렸습니다.')});
 /* 설정 탭: 만든 사람(취합 담당 PIN 확인된 휴대폰)만. 맨 아래 버전 글자를 5번 누르면 PIN 확인 */
 {let n=0,t=0;$('ver').addEventListener('click',async()=>{const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n<5)return;n=0;
   if(isOwner())return toast('이미 관리자 권한이 있습니다.');
@@ -760,6 +840,7 @@ $('pushBtn').addEventListener('click',async()=>{const b=$('pushBtn');b.disabled=
   catch(e){toast('알림 설정 실패: '+e.message)}finally{b.disabled=false;pushUI()}});
 /* ---------- 시작 ---------- */
 state.week=ymd(targetMonday());if(state.week<START_WEEK)state.week=START_WEEK;
+if(IS_EXT&&FIRST_RUN){LS.set('wp.cfg',cfg);showView('cfg');setTimeout(()=>toast('처음 실행: 지사명·부서 구성을 확인하고 [설정 저장]을 누르세요.'),300)}
 setInterval(renderHead,60000);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* 빠른 시작: 지난번 받아 둔 자료로 화면을 바로 띄우고, 서버 자료(설정·주간·농지은행)는 동시에 받아 갱신 */
