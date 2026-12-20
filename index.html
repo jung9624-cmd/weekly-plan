@@ -778,39 +778,96 @@ document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#v-
 }
 
 
-/* 음성 입력: 입력칸마다 🎤 (Web Speech API, ko-KR) */
+/* 음성 입력: 입력칸마다 🎤 (Web Speech API, ko-KR)
+   정확도 개선(v30): 짧게 끊어 받고 자동 재시작(안드로이드 continuous 중복 버그 회피), 후보 5개 중 업무용어 많은 것 선택,
+   업무용어·말로 하는 문장부호 교정, 사용자 교정 단어(🎤 길게 누르기) */
 (function(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  let rec=null,cur=null,btn=null;
-  function stop(){if(rec){try{rec.stop()}catch(e){}}}
+  // 업무 용어: [잘못 인식되는 형태(정규식), 바른 말]
+  const BASE=[
+    [/농어\s*촌\s*공사/g,'농어촌공사'],[/농지\s+은행/g,'농지은행'],[/의성\s*군\s*위\s*지사/g,'의성군위지사'],
+    [/(군위|구니|군의|구위)\s*지부/g,'군위지부'],[/(군위|구니|군의)\s*군/g,'군위군'],[/의성\s+군/g,'의성군'],
+    [/농어\s*촌\s*사업\s*부/g,'농어촌사업부'],[/수자원\s*관리\s*부/g,'수자원관리부'],[/농지\s*은행\s*관리\s*부/g,'농지은행관리부'],
+    [/저수\s*률/g,'저수율'],[/저 수지/g,'저수지'],[/용\s*배\s*수로/g,'용배수로'],[/용\s+수로/g,'용수로'],[/배\s+수로/g,'배수로'],
+    [/양\s+수장/g,'양수장'],[/배\s+수장/g,'배수장'],[/배수\s*갑문/g,'배수갑문'],[/취\s+입보/g,'취입보'],[/수리\s+시설/g,'수리시설'],
+    [/농업\s*기반\s*시설/g,'농업기반시설'],[/경지\s+정리/g,'경지정리'],[/수혜\s+면적/g,'수혜면적'],[/설계\s+변경/g,'설계변경'],
+    [/공사\s+감독/g,'공사감독'],[/현장\s+점검/g,'현장점검'],[/안전\s+점검/g,'안전점검'],[/착공\s+계/g,'착공계'],[/준공\s+검사/g,'준공검사'],
+    [/기성\s+검사/g,'기성검사'],[/(실시|기본)\s+설계/g,'$1설계'],[/물량\s+산출/g,'물량산출'],[/지역\s*개발/g,'지역개발'],
+    [/공공\s*임대\s*용?\s*농지\s*매입/g,'공공임대용농지매입'],[/선\s*임대\s*후\s*매도/g,'선임대후매도'],[/훼손\s*농지\s*복구/g,'훼손농지복구'],
+    [/맞춤\s*형\s*규모\s*화/g,'맞춤형규모화'],[/과원\s*규모\s*화/g,'과원규모화'],[/교환\s*분\s*합/g,'교환분합'],[/경영\s+회생/g,'경영회생'],
+    [/농지\s+연금/g,'농지연금'],[/매입\s+비축/g,'매입비축'],[/은퇴\s*직불/g,'은퇴직불'],[/임대\s+수탁/g,'임대수탁'],
+    [/(위천|위 천)\s*팔등/g,'위천 팔등'],[/팔등\s*교/g,'팔등교'],[/낙단\s*보/g,'낙단보'],[/낙동\s+강/g,'낙동강'],
+    [/(\d)\s*(헥타르|헥타)/g,'$1ha'],[/(\d)\s*퍼센트/g,'$1%'],[/(\d)\s*(키로|킬로)\s*미터/g,'$1km'],[/(\d)\s*미터/g,'$1m'],
+    [/(\d)\s*백만\s*원/g,'$1백만원'],[/(\d)\s*억\s*원/g,'$1억원'],[/(\d)\s*천만\s*원/g,'$1천만원']];
+  // 말로 하는 문장부호·줄바꿈
+  const PUNC=[[/\s*(마침표|온점)\s*/g,'. '],[/\s*쉼표\s*/g,', '],[/\s*물음표\s*/g,'? '],[/\s*(다음\s*줄|줄\s*바꿈|엔터)\s*/g,'\n'],
+    [/\s*(가운뎃점|가운데\s*점)\s*/g,'·'],[/\s*(물결|물결표)\s*/g,'~']];
+  const LS='wp.voiceFix';
+  function userRules(){return (localStorage.getItem(LS)||'').split('\n').map(l=>l.split('=')).filter(a=>a.length>=2&&a[0].trim())
+    .map(a=>[new RegExp(a[0].trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s*'),'g'),a.slice(1).join('=').trim()])}
+  const TERMS=/농어촌공사|농지은행|군위|의성|저수지|저수율|양수장|배수장|용배수로|수로|설계|공사|준공|착공|기성|감독|점검|임대|매입|규모화|위천|낙동강|팔등|단북|신하/g;
+  function fix(s){for(const [a,b] of userRules().concat(BASE))s=s.replace(a,b);for(const [a,b] of PUNC)s=s.replace(a,b);
+    return s.replace(/ {2,}/g,' ').replace(/ \n/g,'\n').replace(/\n /g,'\n')}
+  function best(r){let top=r[0].transcript,sc=(fix(top).match(TERMS)||[]).length;
+    for(let i=1;i<r.length;i++){const n=(fix(r[i].transcript).match(TERMS)||[]).length;if(n>sc){sc=n;top=r[i].transcript}}
+    return top}
+  let rec=null,cur=null,btn=null,live=false;
+  function end(){live=false;if(rec){try{rec.stop()}catch(e){}}}
   function start(t,b){
-    if(rec){const same=cur===t;stop();if(same)return}
-    rec=new SR();rec.lang='ko-KR';rec.interimResults=true;rec.continuous=true;
-    cur=t;btn=b;b.classList.add('on');b.setAttribute('aria-pressed','true');
+    if(live){const same=cur===t;end();if(same)return}
+    cur=t;btn=b;live=true;b.classList.add('on');b.setAttribute('aria-pressed','true');
     const base=t.value,pos=t.selectionStart??base.length;
-    const pre=base.slice(0,pos),post=base.slice(pos);
-    const sep=pre&&!/[\s\n]$/.test(pre)?' ':'';
-    let fin='';
-    rec.onresult=e=>{let inter='';
-      for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else inter+=r[0].transcript}
-      t.value=pre+sep+fin+inter+post;t.dispatchEvent(new Event('input',{bubbles:true}))};
-    rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('마이크 권한을 허용해 주세요');else if(e.error==='no-speech')toast('음성이 들리지 않았어요');else if(e.error!=='aborted')toast('음성 인식 오류: '+e.error)};
-    rec.onend=()=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');t.value=pre+sep+fin+post;t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}));rec=null;cur=null};
-    try{rec.start();toast('말씀하세요. 다시 누르면 끝')}catch(e){b.classList.remove('on');rec=null;toast('음성 입력을 시작할 수 없어요')}
+    let pre=base.slice(0,pos);const post=base.slice(pos);
+    let quiet=0,gotAny=false;
+    const join=s=>{if(!s)return;const sep=pre&&!/[\s\n]$/.test(pre)?' ':'';pre=pre+sep+s};
+    const show=x=>{const sep=x&&pre&&!/[\s\n]$/.test(pre)?' ':'';t.value=pre+sep+x+post;t.dispatchEvent(new Event('input',{bubbles:true}))};
+    function once(){
+      rec=new SR();rec.lang='ko-KR';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=5;
+      let fin='';
+      rec.onresult=e=>{let inter='';fin='';
+        for(let i=0;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=best(r);else inter+=r[0].transcript}
+        gotAny=true;quiet=0;show(fix(fin+inter))};
+      rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){live=false;toast('마이크 권한을 허용해 주세요')}
+        else if(e.error==='no-speech'){quiet++}else if(e.error==='network'){live=false;toast('인터넷 연결이 필요해요(음성 인식은 구글 서버 사용)')}
+        else if(e.error!=='aborted'){live=false;toast('음성 인식 오류: '+e.error)}};
+      rec.onend=()=>{join(fix(fin).trim());show('');
+        if(live&&quiet<2){try{once();return}catch(e){}}
+        live=false;b.classList.remove('on');b.setAttribute('aria-pressed','false');t.value=pre+post;
+        t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}));rec=null;cur=null;
+        if(!gotAny&&quiet>=2)toast('음성이 들리지 않았어요')};
+      rec.start();
+    }
+    try{once();toast('말씀하세요. 끝나면 🎤 다시 누르기 · "다음 줄" "마침표" 가능')}catch(e){live=false;b.classList.remove('on');rec=null;toast('음성 입력을 시작할 수 없어요')}
+  }
+  // 🎤 길게 누르기: 자주 틀리는 말 등록(이 휴대폰에 저장)
+  function fixDlg(t){
+    let d=$('vDlg');
+    if(!d){d=document.createElement('dialog');d.id='vDlg';d.innerHTML='<h3>음성 교정 단어</h3><p class="note">한 줄에 하나씩 <b>틀린말=바른말</b><br>예) 구니 지부=군위지부</p>'+
+      '<textarea id="vTxt" style="min-height:160px" aria-label="교정 단어"></textarea><div class="btns"><button class="btn p" id="vSave">저장</button><button class="btn" id="vClose">닫기</button></div>';
+      document.body.appendChild(d);
+      $('vSave').addEventListener('click',()=>{localStorage.setItem(LS,$('vTxt').value.split('\n').map(s=>s.trim()).filter(Boolean).join('\n'));d.close();toast('교정 단어 저장됨')});
+      $('vClose').addEventListener('click',()=>d.close());}
+    let v=localStorage.getItem(LS)||'';const sel=t&&t.value.slice(t.selectionStart,t.selectionEnd).trim();
+    if(sel&&sel.length<30)v=(v?v+'\n':'')+sel+'=';
+    $('vTxt').value=v;d.showModal();const x=$('vTxt');x.focus();x.setSelectionRange(x.value.length,x.value.length);
   }
   function add(t){
-    if(t.dataset.mic||t.readOnly||t.disabled)return;t.dataset.mic='1';
+    if(t.dataset.mic||t.readOnly||t.disabled||t.id==='vTxt')return;t.dataset.mic='1';
     const w=document.createElement('div');w.className='micw';
     t.parentNode.insertBefore(w,t);w.appendChild(t);
     const b=document.createElement('button');b.type='button';b.className='mic';b.textContent='🎤';
-    b.setAttribute('aria-label','음성으로 입력');b.setAttribute('aria-pressed','false');
-    b.addEventListener('click',()=>start(t,b));w.appendChild(b);
+    b.setAttribute('aria-label','음성으로 입력(길게 누르면 교정 단어)');b.setAttribute('aria-pressed','false');
+    let hold=null,long=false;
+    b.addEventListener('pointerdown',()=>{long=false;hold=setTimeout(()=>{long=true;fixDlg(t)},650)});
+    ['pointerup','pointerleave','pointercancel'].forEach(k=>b.addEventListener(k,()=>clearTimeout(hold)));
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+    b.addEventListener('click',()=>{if(long){long=false;return}start(t,b)});w.appendChild(b);
   }
   function scan(root){(root.querySelectorAll?root:document).querySelectorAll('textarea').forEach(add)}
   if(!SR)return
   scan(document);
   new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.tagName==='TEXTAREA')add(n);else if(n.querySelector&&n.querySelector('textarea'))scan(n)}}).observe(document.body,{childList:true,subtree:true});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)end()});
 })();
 </script>
 </body>
