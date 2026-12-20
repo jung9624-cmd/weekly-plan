@@ -807,7 +807,10 @@ function onOpen() {
     .addItem('② 지사 키 보기·복사', 'menuKey')
     .addSeparator()
     .addItem('웹 앱 배포 방법 보기', 'menuDeploy')
+    .addSeparator()
+    .addItem('저수지 코드 자동 찾기', 'menuFindRes')
     .addItem('공지 자동작성 시험(강우량·저수율)', 'menuTestNotice')
+    .addItem('기상예보 시험', 'menuTestWeather')
     .addToUi();
 }
 function menuSetup() {
@@ -822,6 +825,20 @@ function menuDeploy() {
 }
 function menuTestNotice() {
   try { SpreadsheetApp.getUi().alert('공지 자동작성 결과', buildNotice_(readCfg_()), SpreadsheetApp.getUi().ButtonSet.OK); }
+  catch (e) { SpreadsheetApp.getUi().alert('아직 설정이 필요합니다: ' + e.message); }
+}
+function menuFindRes() {
+  const ui = SpreadsheetApp.getUi();
+  try {
+    if (!readCfg_().apiKey) throw new Error("'설정' 탭 H7에 공공데이터 인증키를 넣으세요");
+    if (!counties_().length) throw new Error("'저수지' 탭 F1에 관할 시군을 넣으세요(예: 상주시)");
+    findReservoirCodes();
+    const ss = SpreadsheetApp.getActive(); ss.setActiveSheet(ss.getSheetByName(SH_RES));
+    ui.alert('저수지 코드 찾기 완료', "'저수지' 탭 B열에 코드가 들어갔습니다.\nH열부터는 관할 시군의 전체 저수지 목록입니다(전체 저수율 평균 대상).\nD열에 '찾지 못함'이 있으면 H~I열 목록에서 코드를 복사해 B열에 넣으세요.", ui.ButtonSet.OK);
+  } catch (e) { ui.alert('먼저 확인하세요: ' + e.message + "\n(설정 탭 H7 공공데이터 인증키, 저수지 탭 F1 관할 시군)"); }
+}
+function menuTestWeather() {
+  try { SpreadsheetApp.getUi().alert('다음 주 기상예보(시험)', weekWeather_(readCfg_(), targetWeek_()).map((d, i) => '월화수목금'[i] + ': ' + (d || '(아직 예보 없음)').replace(/\n/g, ' · ')).join('\n'), SpreadsheetApp.getUi().ButtonSet.OK); }
   catch (e) { SpreadsheetApp.getUi().alert('아직 설정이 필요합니다: ' + e.message); }
 }
 function menuKey() {
