@@ -288,7 +288,8 @@ const FIRST_RUN=!localStorage.getItem('wp.cfg');
 let cfg=Object.assign({api:'',title:'주간 업무계획',rows:DEF_ROWS,adminPin:'',office:DEF_OFFICE,farmOn:true},LS.get('wp.cfg',{}));
 {const q=new URLSearchParams(location.search).get('server');if(q&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(q)){cfg.api=q;LS.set('wp.cfg',cfg)}}
 if(!cfg.api&&DEFAULT_API&&window===top&&!IS_EXT){cfg.api=DEFAULT_API;cfg.rows=DEF_ROWS}
-if(!cfg.api&&!cfg.rows.some(r=>r.id==='wx'))cfg.rows=[{id:'wx',name:'기상예보',type:'관리'},...cfg.rows];
+/* 예전 구성에 기상예보 행 1회만 추가(사용자가 지운 뒤 다시 생기지 않게). PC 확장프로그램은 처음부터 포함이라 제외 */
+if(!cfg.api&&!IS_EXT&&!cfg.wxMig&&!cfg.rows.some(r=>r.id==='wx'))cfg.rows=[{id:'wx',name:'기상예보',type:'관리'},...cfg.rows];if(!cfg.wxMig){cfg.wxMig=1;if(!FIRST_RUN)LS.set('wp.cfg',cfg)}
 let state={view:'write',week:null,data:{},prev:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const one=s=>String(s).replace(/\s*\n\s*/g,'');
