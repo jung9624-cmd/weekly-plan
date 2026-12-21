@@ -39,7 +39,9 @@ select,input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);ba
 textarea{min-height:90px;resize:vertical;line-height:1.5}
 textarea.plan{min-height:180px}
 :focus-visible{outline:3px solid var(--hl);outline-offset:1px}
-.ext #dept{outline:3px solid var(--hl);outline-offset:1px}/* PC판: 작성 부서 선택칸 노란 테두리 항상 표시 */
+.ext #dept,.ext #office,.ext #rowsCfg select{outline:3px solid var(--hl);outline-offset:1px}/* PC판: 작성 부서·지사명·행 구분 선택칸 노란 테두리 항상 표시 */
+.ext select,.ext input:not([type=checkbox]),.ext textarea{border:2px solid light-dark(#7d8a99,#8fa0b2)}/* PC판: 입력칸 테두리 진하게 */
+.ext .btn:not(.p):not(.w){border:2px solid light-dark(#5b6672,#9aa7b4)}.ext .btn.p,.ext .btn.w{border-width:2px}/* PC판: 단추 테두리 진하게 */
 .days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
 .days label{margin-top:4px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
