@@ -39,6 +39,7 @@ select,input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);ba
 textarea{min-height:90px;resize:vertical;line-height:1.5}
 textarea.plan{min-height:180px}
 :focus-visible{outline:3px solid var(--hl);outline-offset:1px}
+.ext #dept{outline:3px solid var(--hl);outline-offset:1px}/* PC판: 작성 부서 선택칸 노란 테두리 항상 표시 */
 .days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
 .days label{margin-top:4px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
@@ -209,7 +210,8 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     <label>행 구성(위에서부터 표 순서) · 구분</label>
     <div id="rowsCfg"></div>
     <div class="btns"><button class="btn" id="addRow">행 추가</button><button class="btn p" id="saveCfg">설정 저장</button></div>
-    <p class="note">서버 없이 쓸 때(이 기기 저장)만 행 구성을 바꿀 수 있습니다. 서버 연결 시에는 구글 시트의 '설정' 탭이 기준입니다. 부서 이름·개수는 지사에 맞게 고치세요(엑셀·PDF 행도 따라 바뀝니다).</p>
+    <p class="note" id="rowsNote">서버 없이 쓸 때(이 기기 저장)만 행 구성을 바꿀 수 있습니다. 서버 연결 시에는 구글 시트의 '설정' 탭이 기준입니다. 부서 이름·개수는 지사에 맞게 고치세요(엑셀·PDF 행도 따라 바뀝니다).</p>
+    <div id="netBox">
     <label style="margin-top:22px">서버·알림 연결(선택)</label>
     <label for="api">서버 주소(Google Apps Script 웹앱 URL)</label>
     <input id="api" placeholder="https://script.google.com/macros/s/.../exec">
@@ -227,6 +229,7 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     <div id="rivOut" class="note" style="white-space:pre-wrap"></div>
     <p class="note">키는 이 기기에만 저장됩니다. 관측소코드를 비우면 [관측소 찾기]에서 가장 가까운 곳을 자동으로 채웁니다. 하상고(사업지점 최심하상고, EL.m)를 넣어야 실제 수심이 나옵니다. 없으면 관측소 수위로 표시합니다. 하폭까지 넣으면 유속을 추정합니다.</p>
     <div class="btns"><button class="btn p" id="saveCfg2">설정 저장</button></div>
+    </div>
 
   <label style="margin-top:22px">지사 설정 파일 · 백업</label>
     <p class="note">지사 설정 파일 = 지사명·부서 구성. 담당자 PC마다 [불러오기] 한 번이면 같은 구성으로 맞춰집니다. 전체 백업 = 이 기기에 저장된 모든 주간 자료.</p>
@@ -764,7 +767,8 @@ $('cfgExp').addEventListener('click',()=>{if(!cfg.api)collectRows();cfg.office=$
 $('bakExp').addEventListener('click',()=>{const keys={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^wp\./.test(k)&&!/^wp\.c\./.test(k))keys[k]=localStorage.getItem(k)}
   const d=new Date();giveFile(`주간회의백업_${cfg.office||DEF_OFFICE}_${ymd(d).replace(/-/g,'')}`,{app:'weekly-plan-backup',v:1,keys,at:Date.now()})});
 $('saveCfg2').addEventListener('click',()=>$('saveCfg').click());
-if(IS_EXT){$('ownerOff').hidden=true;$('nag').hidden=true;
+if(IS_EXT){$('ownerOff').hidden=true;$('nag').hidden=true;document.documentElement.classList.add('ext');
+  /* PC판(내부망): 서버·카카오 키·홍수통제소 키·관측소 찾기 등 인터넷용 설정과 안내 문구 숨김 */$('netBox').hidden=true;$('rowsNote').textContent='부서 이름·개수는 지사에 맞게 고치세요(엑셀·PDF 행도 따라 바뀝니다).';
   /* PC 확장프로그램: [저장] 안에는 엑셀·PDF 저장 2개만, 자료 파일 주고받기는 취합 탭 버튼으로 */
   $('share').textContent='💾 엑셀·PDF 저장';$('sDlg').querySelector('h3').textContent='저장(다운로드 폴더)';$('sDlg').querySelector('p.note').hidden=true;
   $('sDlg').querySelectorAll('button[data-k]').forEach(b=>b.hidden=!['sx','sp',''].includes(b.dataset.k));
