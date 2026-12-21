@@ -746,12 +746,12 @@ const rkm=(a,b,c,d)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(
 let rivInfoC=null;async function rivInfo(){if(rivInfoC)return rivInfoC;rivInfoC=(await hrfco('waterlevel/info.json')).map(x=>({code:String(x.wlobscd),name:String(x.obsnm||''),addr:[x.addr,x.etcaddr].filter(Boolean).join(' '),lat:rdeg(x.lat),lon:rdeg(x.lon),gdt:x.gdt===''||x.gdt==null?null:+x.gdt,att:+x.attwl||null,wrn:+x.wrnwl||null}));return rivInfoC}
 const kst=d=>{const k=new Date(d.getTime()+9*36e5);return k.toISOString().replace(/\D/g,'').slice(0,10)};
 async function riverLines(){const S=rivSites().filter(s=>s.code);if(!S.length)return["[하천] [설정]에서 [관측소 찾기]를 먼저 실행하세요"];
-  const info={};(await rivInfo()).forEach(x=>info[x.code]=x);const now=new Date(),from=new Date(now-8*864e5),wk=kst(new Date(now-7*864e5)),C={},L=[];let stamp='';
+  const info={};(await rivInfo()).forEach(x=>info[x.code]=x);const now=new Date(),from=new Date(now-8*864e5),wk=kst(new Date(now-7*864e5)),C={},L=[],used=new Set();let stamp='';
   for(const s of S){const m=info[s.code]||{};
     if(!C[s.code])C[s.code]=(await hrfco('waterlevel/list/1H/'+s.code+'/'+kst(from)+'/'+kst(now)+'.json')).map(x=>({t:String(x.ymdhm||''),wl:x.wl===''||x.wl==null?NaN:+x.wl,fw:x.fw===''||x.fw==null?NaN:+x.fw})).filter(x=>x.t&&isFinite(x.wl)).sort((a,b)=>a.t<b.t?-1:1);
     const v=C[s.code];if(!v.length){L.push(s.name+' (자료 없음)');continue}
     const cur=v[v.length-1];if(!stamp)stamp=+cur.t.slice(4,6)+'/'+ +cur.t.slice(6,8)+' '+cur.t.slice(8,10)+'시';
-    const short=x=>(x.name||'').replace(/^.*\((.*)\)$/,'$1')||x.code;let pt=s.place||short(m),wse=(m.gdt??0)+cur.wl;
+    const short=x=>(x.name||'').replace(/^.*\((.*)\)$/,'$1')||x.code;used.add(short(m)||s.code);let pt=s.place||short(m),wse=(m.gdt??0)+cur.wl;
     /* 두 관측소 수위표고(영점표고+수위)를 거리 비례로 선형 보간 */
     const m2=s.code2&&info[s.code2];
     if(m2&&m2.gdt!=null&&s.lat&&m.lat&&m2.lat){
@@ -760,17 +760,23 @@ async function riverLines(){const S=rivSites().filter(s=>s.code);if(!S.length)re
       if(c2){const d1=rkm(s.lat,s.lon,m.lat,m.lon),d2=rkm(s.lat,s.lon,m2.lat,m2.lon);wse=wse+(m2.gdt+c2.wl-wse)*d1/(d1+d2);pt+='↔'+short(m2)+' 보간'}}
     const real=isFinite(s.bed)&&wse!=null,h=real?wse-s.bed:null,vel=real&&s.B>0&&h>0&&isFinite(cur.fw)?(cur.fw/(s.B*h)).toFixed(2)+'m/s':'-';
     const where=(s.river?s.river+' ':'')+pt;
-    let t=s.name+'('+where+') '+(real?'수심 약 '+h.toFixed(1)+'m':/보간/.test(pt)?'수위표고 EL.'+wse.toFixed(2)+'m':'수위 '+cur.wl.toFixed(2)+'m(관측소 기준)')+(vel!=='-'?', 유속 약 '+vel:'');if(m.wrn&&cur.wl>=m.wrn)t+=' ※홍수주의보';else if(m.att&&cur.wl>=m.att)t+=' ※관심수위';L.push(t)}
-  L.unshift('[하천 수심] '+(stamp?stamp+' 기준':'')+' · 관측소 수위 − 지구 하상고');return L}
+    /* 수면이 하상보다 낮거나(보 수위 저하·자연 흐름 구간) 15m 넘으면 수심 대신 확인 문구 */
+    const bad=real&&(h<0.1||h>15);
+    let t=s.name+'('+where+') '+(bad?'수면 EL.'+wse.toFixed(2)+'m · 하상 EL.'+s.bed+'m ※수심 산정 불가(관측소·하상고 확인)':real?'수심 약 '+h.toFixed(1)+'m':/보간/.test(pt)?'수위표고 EL.'+wse.toFixed(2)+'m':'수위 '+cur.wl.toFixed(2)+'m(관측소 기준)')+(vel!=='-'?', 유속 약 '+vel:'');if(m.wrn&&cur.wl>=m.wrn)t+=' ※홍수주의보';else if(m.att&&cur.wl>=m.att)t+=' ※관심수위';L.push(t)}
+  L.unshift('[하천 수심] '+(stamp?stamp+' 기준':'')+' · '+(used.size===1?[...used][0]+' 수위':'관측소 수위')+' − 지구 하상고');return L}
 $('rivFind').addEventListener('click',async()=>{const key=$('hrfcoKey').value.trim();if(!key)return toast('홍수통제소 인증키를 먼저 넣으세요');cfg.hrfcoKey=key;cfg.rivSites=$('rivSites').value;
   const o=$('rivOut'),b=$('rivFind');b.disabled=true;o.textContent='홍수통제소에 연결 중…';
-  try{rivInfoC=null;const st=(await rivInfo()).filter(x=>x.lat&&x.lon);const S=rivSites(),out=[];
+  try{rivInfoC=null;const all=await rivInfo(),st=all.filter(x=>x.lat&&x.lon);const S=rivSites(),out=[];
+    const byCode={};all.forEach(x=>byCode[x.code]=x);const now=new Date(),lastWl={};
+    for(const c of new Set(S.flatMap(s=>[s.code,s.code2]).filter(Boolean))){try{const v=(await hrfco('waterlevel/list/1H/'+c+'/'+kst(new Date(now-864e5))+'/'+kst(now)+'.json')).map(x=>({t:String(x.ymdhm||''),wl:x.wl===''||x.wl==null?NaN:+x.wl})).filter(x=>x.t&&isFinite(x.wl)).sort((a,b)=>a.t<b.t?-1:1);lastWl[c]=v[v.length-1]}catch(e){}}
+    const usedLine=(s,c,tag)=>{const m=byCode[c];if(!m)return '  ▶ '+tag+' '+c+': 홍수통제소 목록에 없는 코드입니다';const w=lastWl[c],e=w?(m.gdt??0)+w.wl:null;
+      return '  ▶ '+tag+' '+c+' '+m.name+' · '+(m.addr||'주소 없음')+(m.lat?' ('+m.lat.toFixed(4)+', '+m.lon.toFixed(4)+')':'')+'\n     영점표고 '+(m.gdt==null?'미제공(0으로 계산)':'EL.'+m.gdt+'m')+(w?' · 현재 수위 '+w.wl.toFixed(2)+'m → 수면 EL.'+e.toFixed(2)+'m'+(isFinite(s.bed)?' − 하상 EL.'+s.bed+' = 수심 '+(e-s.bed).toFixed(2)+'m':''):' · 최근 자료 없음')};
     S.forEach(s=>{if(!s.lat||!s.lon){out.push(s.name+': 위도·경도를 넣어 주세요');return}
       const near=st.map(x=>({...x,km:rkm(s.lat,s.lon,x.lat,x.lon)})).sort((a,b)=>a.km-b.km).slice(0,6);if(!s.code&&near[0])s.code=near[0].code;
       /* 보간용 반대편 관측소: 첫 관측소와 방향이 90° 넘게 다른 가장 가까운 곳 */
       const ang=x=>Math.atan2(x.lat-s.lat,(x.lon-s.lon)*Math.cos(s.lat*Math.PI/180)),a0=near.find(x=>x.code===s.code)||near[0];
       s.opp=a0&&near.find(x=>x.code!==a0.code&&x.gdt!=null&&Math.abs(((ang(x)-ang(a0))*180/Math.PI+540)%360-180)>90&&x.km<25);
-      out.push('■ '+s.name+' (기준: '+s.code+(s.code2?', 보간: '+s.code2:'')+')'+(!s.code2&&s.opp?'\n  ↳ 반대편 후보 '+s.opp.code+' '+s.opp.name+' — 같은 하천이면 8번째 값에 넣으면 보간':'')+'\n'+near.map(x=>'  '+x.code+' '+x.name+' · '+x.km.toFixed(1)+'km · '+x.addr).join('\n'))});
+      out.push('■ '+s.name+' (기준: '+s.code+(s.code2?', 보간: '+s.code2:'')+')\n'+usedLine(s,s.code,'사용 관측소')+(s.code2?'\n'+usedLine(s,s.code2,'보간 관측소'):'')+(!s.code2&&s.opp?'\n  ↳ 반대편 후보 '+s.opp.code+' '+s.opp.name+' — 같은 하천이면 8번째 값에 넣으면 보간':'')+'\n'+near.map(x=>'  '+x.code+' '+x.name+' · '+x.km.toFixed(1)+'km · '+x.addr).join('\n'))});
     const t=$('rivSites');t.value=S.map(s=>[s.name,s.lat??'',s.lon??'',s.code,isFinite(s.bed)?s.bed:'',s.B||'',s.river||'',s.code2||'',s.place||''].join(', ')).join('\n');cfg.rivSites=t.value;LS.set('wp.cfg',cfg);
     o.textContent='연결 성공(관측소 '+st.length+'곳). 가까운 순 후보:\n'+out.join('\n')+'\n\n다른 관측소를 쓰려면 위 칸의 코드를 바꾸고 [설정 저장].'}
   catch(e){o.textContent='연결 실패: '+e.message+(e.message.includes('fetch')||e instanceof TypeError?'\n(브라우저 보안(CORS) 또는 망 차단일 수 있습니다. 이 화면을 캡처해 보내 주세요.)':'')}
