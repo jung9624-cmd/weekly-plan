@@ -40,6 +40,7 @@ select,input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);ba
 textarea{min-height:90px;resize:vertical;line-height:1.5}
 textarea.plan{min-height:180px}
 :focus-visible{outline:3px solid var(--hl);outline-offset:1px}
+.sfbar{margin:0 0 12px;padding:8px 12px;border:2px solid #7d8a99;border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sfbar.off{border-color:var(--warn);background:#fff4f1}.sfbar .btn{min-height:34px}
 .ext #dept,.ext #office,.ext #rowsCfg select{outline:3px solid var(--hl);outline-offset:1px}/* PC판: 작성 부서·지사명·행 구분 선택칸 노란 테두리 항상 표시 */
 .ext select,.ext input:not([type=checkbox]),.ext textarea{border:2px solid #7d8a99}/* PC판: 입력칸 테두리 진하게 */
 .ext .btn:not(.p):not(.w){border:2px solid #5b6672}.ext .btn.p,.ext .btn.w{border-width:2px}/* PC판: 단추 테두리 진하게 */
@@ -164,6 +165,7 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
 
 <main>
   <div class="dl" id="dl"></div>
+  <div id="sfBar" class="sfbar" hidden></div>
 
   <section id="v-write">
     <label for="dept">작성 부서</label>
@@ -234,6 +236,12 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
     <div class="btns"><button class="btn p" id="saveCfg2">설정 저장</button></div>
     </div>
 
+  <div id="sfCfg" hidden>
+  <label style="margin-top:22px">공유폴더 연동 (부서 PC ↔ 취합 PC 자동)</label>
+    <p class="note">지사 공유 네트워크 폴더(예: Z:\주간회의)를 <b>모든 PC에서 같은 폴더로</b> 지정하세요. [저장·제출]을 누르면 그 폴더에 자동 저장되고, [취합·공유]를 열면 다른 부서 자료를 자동으로 읽어 옵니다(나중에 저장된 내용 우선).</p>
+    <div class="btns" style="margin-top:6px"><button class="btn p" id="sfPick">공유폴더 지정</button><button class="btn" id="sfOff">연동 해제</button></div>
+    <p class="note" id="sfSt"></p>
+  </div>
   <label style="margin-top:22px">지사 설정 파일 · 백업</label>
     <p class="note">지사 설정 파일 = 지사명·부서 구성. 담당자 PC마다 [불러오기] 한 번이면 같은 구성으로 맞춰집니다. 전체 백업 = 이 기기에 저장된 모든 주간 자료.</p>
     <div class="btns" style="margin-top:6px"><button class="btn" id="cfgExp">지사 설정 파일 내보내기</button><button class="btn" id="bakExp">전체 백업 저장</button><button class="btn" id="fileImp2">파일 불러오기(설정·백업·자료)</button><button class="btn" id="expWeek" hidden>이 주 자료 파일 내보내기</button></div>
@@ -381,7 +389,50 @@ async function loadWeek(){const wk=state.week;
   if(d){state.data=d;if(cfg.api)LS.set('wp.c.wk.'+wk,d)}else if(!cfg.api)state.data={};
   if(cfg.api&&fok)LS.set('wp.c.farm.'+fyear(),state.farm||{});
   state.dirty=false;render();
+  if(IS_EXT&&SF.ok)sfPull(wk);
 }
+
+/* ---------- 공유폴더 연동(PC 확장프로그램·내부망): 부서 PC가 지사 공유 네트워크 폴더에 부서별 파일을 쓰고, 취합 PC가 읽어 병합 ----------
+   파일: wp_<주>_<행id>.json(부서 1개 행), wp_farm_<연도>.json(농지은행). 병합은 자료 파일 불러오기와 같음(행별 나중 저장 우선) */
+const SF={h:null,ok:false,at:0,busy:false,sup:typeof window.showDirectoryPicker==='function'&&typeof indexedDB!=='undefined'};
+function sfDB(mode,fn){return new Promise((res,rej)=>{const o=indexedDB.open('wp-sf',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=()=>rej(o.error);
+  o.onsuccess=()=>{const db=o.result,tx=db.transaction('kv',mode),r=fn(tx.objectStore('kv'));tx.oncomplete=()=>{db.close();res(r&&r.result)};tx.onerror=()=>{db.close();rej(tx.error)}}})}
+async function sfPerm(ask){if(!SF.h)return SF.ok=false;const o={mode:'readwrite'};
+  try{if(await SF.h.queryPermission(o)==='granted')return SF.ok=true;if(ask&&await SF.h.requestPermission(o)==='granted')return SF.ok=true}catch(e){}return SF.ok=false}
+const sfTime=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function sfUI(){if(!IS_EXT)return;$('sfCfg').hidden=false;const nm=SF.h?SF.h.name:'';
+  $('sfSt').textContent=!SF.sup?'이 브라우저는 공유폴더 연동을 지원하지 않습니다(엣지·크롬 86 이상 필요). 브라우저를 업데이트하거나, [이 주 자료 파일 내보내기]·[파일 불러오기]로 주고받으세요.':SF.h?`지정된 폴더: ${nm} · ${SF.ok?'연결됨':'다시 연결 필요(위쪽 [폴더 다시 연결])'}`:'지정된 폴더 없음 → [공유폴더 지정]을 누르세요.';
+  $('sfPick').hidden=!SF.sup;$('sfPick').textContent=SF.h?'공유폴더 바꾸기':'공유폴더 지정';$('sfOff').hidden=!SF.h;
+  const b=$('sfBar');if(!SF.sup||!SF.h){b.hidden=true;return}b.hidden=false;b.classList.toggle('off',!SF.ok);
+  b.innerHTML=SF.ok?`<span>📁 공유폴더 <b>${esc(nm)}</b> 연결됨${SF.at?` · ${sfTime(SF.at)}에 읽음`:''}</span><button class="btn" id="sfRe" type="button">🔄 다시 읽기</button>`
+    :`<span>📁 공유폴더 <b>${esc(nm)}</b> 연결이 끊겼습니다(브라우저를 다시 열면 한 번 필요).</span><button class="btn p" id="sfRe" type="button">폴더 다시 연결</button>`}
+async function sfWrite(name,obj){const fh=await SF.h.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(JSON.stringify(obj));await w.close()}
+async function sfReady(){if(!SF.h)return false;if(SF.ok||await sfPerm(true))return true;sfUI();toast('공유폴더 연결이 끊겨 이 PC에만 저장했습니다. 위쪽 [폴더 다시 연결]을 누르세요.');return false}
+async function sfPushRow(wk,id){if(!(await sfReady()))return;const e=(state.data||{})[id];if(!filled(e))return;
+  try{await sfWrite(`wp_${wk}_${id}.json`,{app:'weekly-plan',v:1,office:cfg.office||DEF_OFFICE,week:wk,rows:cfg.rows.filter(r=>r.id===id),data:{[id]:e},farm:null,at:Date.now()});toast('저장되었습니다(공유폴더에도 저장).')}
+  catch(err){SF.ok=false;sfUI();toast('공유폴더 저장 실패('+err.message+'). 이 PC에는 저장됐습니다.')}}
+async function sfPushFarm(){if(!farmOn()||!(await sfReady())||!fhas(state.farm))return;
+  try{await sfWrite(`wp_farm_${fyear()}.json`,{app:'weekly-plan',v:1,office:cfg.office||DEF_OFFICE,week:state.week,rows:[],data:{},farm:{year:fyear(),data:state.farm},at:Date.now()})}
+  catch(err){SF.ok=false;sfUI();toast('공유폴더 저장 실패('+err.message+'). 이 PC에는 저장됐습니다.')}}
+async function sfPull(wk,loud){if(!SF.ok||SF.busy)return;SF.busy=true;let n=0;const fy=`wp_farm_${fyear()}.json`;
+  try{for await(const [name,fh] of SF.h.entries()){if(fh.kind!=='file'||!(name.startsWith(`wp_${wk}_`)||(farmOn()&&name===fy)))continue;
+      try{const j=JSON.parse(await (await fh.getFile()).text());if(!j||j.app!=='weekly-plan'||(j.office&&cfg.office&&j.office!==cfg.office))continue;n+=(await importData(j,true)).took}catch(e){}}
+    SF.at=Date.now();if(state.week===wk&&n){state.data=LS.get('wp.data.'+wk,{});await loadFarm();if(!state.dirty)render();else{renderHead();if(state.view==='sum')renderSum()}}
+    if(loud)toast(n?`공유폴더에서 ${n}건을 새로 반영했습니다.`:'공유폴더: 새로 반영할 내용이 없습니다.')}
+  catch(e){SF.ok=false;if(loud)toast('공유폴더 읽기 실패: '+e.message)}
+  finally{SF.busy=false;sfUI()}}
+async function sfPushAll(){for(const r of cfg.rows)if(filled((state.data||{})[r.id]))await sfPushRow(state.week,r.id);await sfPushFarm()}
+if(IS_EXT){
+  $('sfBar').addEventListener('click',async e=>{if(e.target.id!=='sfRe')return;if(!SF.ok&&!(await sfPerm(true))){sfUI();return toast('폴더 권한을 받지 못했습니다. 다시 눌러 [허용]을 선택하세요.')}await sfPull(state.week,true)});
+  $('sfPick').addEventListener('click',async()=>{if(!SF.sup)return;let h;try{h=await window.showDirectoryPicker({id:'wpShared',mode:'readwrite'})}catch(e){if(e.name!=='AbortError')toast('폴더 지정 실패: '+e.message);return}
+    SF.h=h;try{await sfDB('readwrite',s=>s.put(h,'dir'))}catch(e){}
+    if(!(await sfPerm(true))){sfUI();return toast('폴더 쓰기 권한이 필요합니다. 다시 지정하고 [허용]을 누르세요.')}
+    sfUI();await sfPushAll();await sfPull(state.week,true)});
+  $('sfOff').addEventListener('click',async()=>{if(!confirm('이 PC의 공유폴더 연동을 해제할까요? (폴더의 파일과 이 PC 자료는 지워지지 않습니다)'))return;SF.h=null;SF.ok=false;try{await sfDB('readwrite',s=>s.delete('dir'))}catch(e){}sfUI()});
+  /* 다른 창을 보다가 돌아오면(취합 화면) 자동으로 다시 읽기 */
+  window.addEventListener('focus',()=>{if(SF.ok&&state.view==='sum'&&Date.now()-SF.at>20000)sfPull(state.week)});
+  window.wpSF=SF}
+async function sfStart(){if(!IS_EXT)return;if(SF.sup){try{SF.h=await sfDB('readonly',s=>s.get('dir'))||null}catch(e){SF.h=null}if(SF.h)await sfPerm(false)}sfUI();if(SF.ok)sfPull(state.week)}
 
 /* ---------- 텍스트(카톡·메일 본문) ---------- */
 function asText(){
@@ -593,7 +644,7 @@ function farmSheet(X){
 /* ---------- 이벤트 ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
   state.view=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  ['write','sum','farm','cfg'].forEach(v=>$('v-'+v).hidden=v!==state.view);render();}));
+  ['write','sum','farm','cfg'].forEach(v=>$('v-'+v).hidden=v!==state.view);render();if(IS_EXT&&SF.ok&&state.view==='sum')sfPull(state.week);}));
 $('prev').addEventListener('click',()=>{const w=ymd(add(parse(state.week),-7));if(w<START_WEEK)return toast('주간업무계획은 2027. 1. 4.(월) 주부터 시작합니다.');state.week=w;loadWeek()});
 $('next').addEventListener('click',()=>{state.week=ymd(add(parse(state.week),7));loadWeek()});
 $('dept').addEventListener('change',()=>{LS.set('wp.myDept',$('dept').value);fillForm();autoBtn()});
@@ -616,7 +667,7 @@ $('autoWx').addEventListener('click',async()=>{
 $('save').addEventListener('click',async()=>{
   const id=$('dept').value,e={plan:$('plan').value,days:[0,1,2,3,4].map(i=>$('day'+i).value),by:'',at:Date.now()};
   LS.set('wp.by',e.by);LS.set('wp.myDept',id);$('save').disabled=true;
-  try{state.data=await store().save(state.week,id,e,cfg.rows.find(r=>r.id===id)?.type==='관리'?cfg.adminPin:'')||state.data;toast('저장되었습니다.');render()}
+  try{state.data=await store().save(state.week,id,e,cfg.rows.find(r=>r.id===id)?.type==='관리'?cfg.adminPin:'')||state.data;toast('저장되었습니다.');render();if(IS_EXT)await sfPushRow(state.week,id)}
   catch(err){toast('저장 실패: '+err.message)}finally{$('save').disabled=false}});
 $('loadPrev').addEventListener('click',async()=>{
   const id=$('dept').value;let e=null;
@@ -720,7 +771,7 @@ $('fiSave').addEventListener('click',async()=>{const d=fiData();d.by='';d.at=Dat
   if(r0!=null){d.weekRates[state.week]=Math.round(r0*10)/10;if(fyear()===now.getFullYear())d.months[now.getMonth()+1]=String(Math.round(r0*10)/10)}
   if(fyear()===now.getFullYear())F_TOP.forEach(it=>{const r=rate(fval(d,it,'b'),fval(d,it,'a'));if(r!=null)d.itemMonths[it.id]=Object.assign({},d.itemMonths[it.id]||{},{[now.getMonth()+1]:String(Math.round(r*10)/10)})});
   const b=$('fiSave');b.disabled=true;LS.set('wp.myDept','farm');
-  try{state.farm=await farmStore.save(fyear(),d,'')||d;if(cfg.api)LS.set('wp.c.farm.'+fyear(),state.farm);toast('농지은행 실적과 금주 계획을 저장했습니다.');state.dirty=false;renderHead();renderFarmIn()}
+  try{state.farm=await farmStore.save(fyear(),d,'')||d;if(cfg.api)LS.set('wp.c.farm.'+fyear(),state.farm);toast('농지은행 실적과 금주 계획을 저장했습니다.');if(IS_EXT)sfPushFarm();state.dirty=false;renderHead();renderFarmIn()}
   catch(e){toast('저장 실패: '+e.message)}finally{b.disabled=false}});
 /* ---------- 자료 파일 주고받기(휴대폰 앱 ↔ PC 확장프로그램, 부서 PC → 취합 담당) ----------
    파일 1개 = 한 주 자료(부서별 행 + 농지은행). 불러오면 부서별로 '더 최근에 저장된 것'만 반영 */
@@ -736,12 +787,12 @@ function exportData(ids){const pick={};for(const r of cfg.rows){if(ids&&!ids.inc
   const lab=ids?one(ids[0]==='farm'?'농지은행사업':(cfg.rows.find(r=>r.id===ids[0])?.name||'')):'전체';
   giveFile(`주간자료_${cfg.office||DEF_OFFICE}_${MMDD(state.week)}_${lab}`,{app:'weekly-plan',v:1,office:cfg.office||DEF_OFFICE,week:state.week,rows:cfg.rows,data:pick,farm:withFarm?{year:fyear(),data:state.farm}:null,at:Date.now()})}
 $('expMine').addEventListener('click',()=>{const id=$('dept').value;if(id!=='farm'&&!filled(state.data[id]))return toast('먼저 [저장·제출]을 누르세요.');exportData([id])});
-async function importData(f){const wk=f.week;if(!/^\d{4}-\d{2}-\d{2}$/.test(wk||''))throw new Error('주차 정보가 없는 파일');
+async function importData(f,noAdd){const wk=f.week;if(!/^\d{4}-\d{2}-\d{2}$/.test(wk||''))throw new Error('주차 정보가 없는 파일');
   let cur={};try{cur=await store().load(wk)||{}}catch(e){if(cfg.api)throw e}
   let took=0,same=0,skip=0;const names=[];
   for(const [id,e] of Object.entries(f.data||{})){if(!filled(e))continue;
     let row=cfg.rows.find(r=>r.id===id);
-    if(!row){const fr=(f.rows||[]).find(r=>r.id===id);if(cfg.api||!fr){skip++;continue}row={id,name:String(fr.name||id),type:fr.type==='관리'?'관리':'부서'};cfg.rows.push(row);LS.set('wp.cfg',cfg)}
+    if(!row){const fr=(f.rows||[]).find(r=>r.id===id);if(cfg.api||!fr||noAdd){skip++;continue}row={id,name:String(fr.name||id),type:fr.type==='관리'?'관리':'부서'};cfg.rows.push(row);LS.set('wp.cfg',cfg)}
     const c=cur[id];if(filled(c)&&(+c.at||0)>=(+e.at||0)){same++;continue}
     const ent={plan:String(e.plan||''),days:[0,1,2,3,4].map(i=>String((e.days||[])[i]||'')),by:String(e.by||''),at:+e.at||Date.now()};
     if(cfg.api)cur=await remote.save(wk,id,ent,row.type==='관리'?cfg.adminPin:'')||cur;else{cur[id]=ent}
@@ -859,6 +910,7 @@ $('pushBtn').addEventListener('click',async()=>{const b=$('pushBtn');b.disabled=
   catch(e){toast('알림 설정 실패: '+e.message)}finally{b.disabled=false;pushUI()}});
 /* ---------- 시작 ---------- */
 state.week=ymd(targetMonday());if(state.week<START_WEEK)state.week=START_WEEK;
+sfStart();
 if(IS_EXT&&FIRST_RUN){LS.set('wp.cfg',cfg);showView('cfg');setTimeout(()=>toast('처음 실행: 지사명·부서 구성을 확인하고 [설정 저장]을 누르세요.'),300)}
 setInterval(renderHead,60000);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{});
