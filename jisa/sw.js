@@ -1,5 +1,5 @@
 // 전국 지사판 오프라인 캐시(화면만 캐시, 자료는 지사 서버에서) + 앱 푸시 알림 표시. 캐시 이름 wpn-*(의성군위지사판 wp-* 와 분리)
-const C='wpn-v3',F=['../vendor/jspdf.umd.min.js','../vendor/html2canvas.min.js','./','index.html','manifest.json','../icon.svg','../icon-192.png','../icon-512.png'];
+const C='wpn-v5',F=['../vendor/jspdf.umd.min.js','../vendor/html2canvas.min.js','./','index.html','manifest.json','../icon.svg','../icon-192.png','../icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x.startsWith('wpn-')).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
