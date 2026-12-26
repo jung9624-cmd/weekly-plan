@@ -46,6 +46,9 @@ textarea.plan{min-height:180px}
 .btn.p{background:var(--pri);border-color:var(--pri);color:#fff}
 .btn.w{background:var(--warn);border-color:var(--warn);color:#fff}
 .btn:disabled{opacity:.5}
+.btn.busy:disabled{opacity:.9;cursor:progress}
+.spin{display:inline-block;width:18px;height:18px;margin-right:8px;vertical-align:-3px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .meta{color:var(--mute);font-size:13px;margin-top:8px}
 .sheet{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
 table{border-collapse:collapse;width:100%;min-width:900px;font-size:13px}
@@ -296,7 +299,7 @@ let cfg=Object.assign({api:'',title:'주간 업무계획',rows:DEF_ROWS,adminPin
 function wipeLocal(){Object.keys(localStorage).filter(k=>k.startsWith('n.wp.')&&k!=='n.wp.voiceFix').forEach(k=>localStorage.removeItem(k))}
 if(!cfg.api&&DEFAULT_API&&window===top){cfg.api=DEFAULT_API;cfg.rows=DEF_ROWS}
 if(!cfg.api&&!cfg.rows.some(r=>r.id==='wx'))cfg.rows=[{id:'wx',name:'기상예보',type:'관리'},...cfg.rows];
-let state={view:'write',week:null,data:{},prev:null};
+let state={view:'write',week:null,data:{},prev:null,edits:0};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const one=s=>String(s).replace(/\s*\n\s*/g,'');
 
@@ -320,7 +323,10 @@ const local={
   async save(wk,id,e){const d=LS.get('wp.data.'+wk,{});d[id]=e;LS.set('wp.data.'+wk,d);return d}
 };
 const remote={
-  async call(body){const r=await fetch(cfg.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(!j.ok)throw new Error(j.error||'서버 오류');return j},
+  /* 저장·설정 요청은 45초 안에 응답이 없으면 끊음(버튼이 잠긴 채 남지 않게). 자동 불러오기는 1분 이상 걸릴 수 있어 제외 */
+  async call(body){const lim=/^(save|farmSave|config)$/.test(body.action),ac=lim?new AbortController():null,tm=lim?setTimeout(()=>ac.abort(),45000):0;
+    try{const r=await fetch(cfg.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ac?ac.signal:undefined});const j=await r.json();if(!j.ok)throw new Error(j.error||'서버 오류');return j}
+    catch(e){if(ac&&ac.signal.aborted)throw new Error('서버 응답이 없습니다. 통신 상태를 확인하고 다시 시도하세요.');throw e}finally{clearTimeout(tm)}},
   async config(){const j=await this.call({action:'config'});return j},
   async load(wk){return (await this.call({action:'week',week:wk})).data},
   async save(wk,id,e,pin){return (await this.call({action:'save',week:wk,id,entry:e,pin})).data}
@@ -329,6 +335,12 @@ const store=()=>cfg.api?remote:local;
 
 /* ---------- 화면 ---------- */
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
+/* 저장 중: 누른 버튼에 스피너를 띄우고 다른 버튼·부서 선택·주 이동·탭도 잠금. 돌려주는 함수를 부르면 해제 */
+function lockUI(b,label){const h=b.innerHTML,L=[...document.querySelectorAll('header button,main button,#dept')].filter(x=>!x.disabled);
+  state.busy=true;b.style.minWidth=b.offsetWidth+'px';L.forEach(x=>x.disabled=true);b.classList.add('busy');b.setAttribute('aria-busy','true');b.innerHTML='<span class="spin" aria-hidden="true"></span>'+label;
+  return()=>{state.busy=false;L.forEach(x=>x.disabled=false);b.classList.remove('busy');b.removeAttribute('aria-busy');b.style.minWidth='';b.innerHTML=h;renderHead()}}
+/* 저장 성공 후: 저장 중에 더 입력한 내용이 있으면 작성 칸을 덮어쓰지 않음 */
+function afterSave(n,msg){if(state.edits===n){state.dirty=false;render();toast(msg)}else{renderHead();toast(msg+' 저장 중에 입력한 내용은 한 번 더 저장하세요.')}}
 const filled=e=>e&&((e.plan||'').trim()||(e.days||[]).some(x=>(x||'').trim()));
 const depts=()=>cfg.rows.filter(r=>r.type==='부서');
 const farmDone=()=>!!(state.farm&&state.farm.weekly&&state.farm.weekly[state.week]);
@@ -339,7 +351,7 @@ const missing=()=>units().filter(u=>!u.done);
 
 function renderHead(){
   {const t=(cfg.office?cfg.office+' ':'')+'주간회의'+(cfg.api?'':' (체험)');$('title').textContent=t;document.title=t}
-  $('prev').disabled=state.week<=START_WEEK;
+  $('prev').disabled=!!state.busy||state.week<=START_WEEK;
   const m=parse(state.week);$('wkLabel').textContent=`${m.getFullYear()}. ${md(m)} ~ ${md(add(m,4))}`;
   const dl=deadline(state.week),now=new Date(),left=dl-now,miss=missing();
   const h=Math.floor(Math.abs(left)/36e5),mi=Math.floor(Math.abs(left)%36e5/6e4);
@@ -616,9 +628,9 @@ $('autoWx').addEventListener('click',async()=>{
   finally{b.disabled=false;b.textContent='기상예보·하천 자동 불러오기'}});
 $('save').addEventListener('click',async()=>{
   const id=$('dept').value,e={plan:$('plan').value,days:[0,1,2,3,4].map(i=>$('day'+i).value),by:'',at:Date.now()};
-  LS.set('wp.by',e.by);LS.set('wp.myDept',id);$('save').disabled=true;
-  try{state.data=await store().save(state.week,id,e,cfg.rows.find(r=>r.id===id)?.type==='관리'?cfg.adminPin:'')||state.data;toast('저장되었습니다.');render()}
-  catch(err){toast('저장 실패: '+err.message)}finally{$('save').disabled=false}});
+  LS.set('wp.by',e.by);LS.set('wp.myDept',id);state.dirty=true;const n=state.edits,unlock=lockUI($('save'),'저장 중…');
+  try{state.data=await store().save(state.week,id,e,cfg.rows.find(r=>r.id===id)?.type==='관리'?cfg.adminPin:'')||state.data;afterSave(n,'저장되었습니다.')}
+  catch(err){toast('저장 실패: '+err.message)}finally{unlock()}});
 $('loadPrev').addEventListener('click',async()=>{
   const id=$('dept').value;let e=null;
   try{const p=await store().load(ymd(add(parse(state.week),-7)));e=p?.[id]}catch(err){}
@@ -652,9 +664,9 @@ const pdfName=()=>fname().replace(/\.xlsx$/,'.pdf');
 const XLSX_T='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 $('share').addEventListener('click',()=>$('sDlg').showModal?.());
 $('sDlg').addEventListener('click',async e=>{const k=e.target.dataset?.k;if(k===undefined)return;$('sDlg').close();if(!k)return;
-  const text=asText(),files=[];toast('파일 만드는 중…');
-  try{if(k.includes('x'))files.push(new File([buildXlsx()],fname(),{type:XLSX_T}));
-    if(k.includes('p'))files.push(new File([await makePDF()],pdfName(),{type:'application/pdf'}));
+  const text=asText(),files=[],unlock=lockUI($('share'),'파일 만드는 중…');
+  try{try{if(k.includes('x'))files.push(new File([buildXlsx()],fname(),{type:XLSX_T}));
+    if(k.includes('p'))files.push(new File([await makePDF()],pdfName(),{type:'application/pdf'}))}finally{unlock()}
     if(k[0]==='s'){if(window!==top)return toast('미리보기 화면에서는 저장이 막혀 있습니다.');files.forEach(f=>download(f,f.name));return toast('파일을 저장했습니다.')}
     if(navigator.canShare?.({files}))await navigator.share({files,title:cfg.title,text:text.slice(0,1000)});
     else if(window===top){files.forEach(f=>download(f,f.name));showText('이 기기는 파일 공유를 지원하지 않아 파일을 저장했습니다. 아래 내용은 메일 본문으로 쓰세요.',text)}
@@ -683,8 +695,9 @@ $('addRow').addEventListener('click',()=>{collectRows();cfg.rows.push({id:'r'+Da
 $('saveCfg').addEventListener('click',async()=>{
   if(!cfg.api)collectRows();
   {const raw=$('api').value.trim();cfg.api=keyToUrl(raw);if(raw&&!cfg.api)return toast('지사 키 형식이 맞지 않습니다.')}cfg.adminPin=$('adminPin').value;cfg.title=$('docTitle').value.trim()||'주간 업무계획';cfg.kakaoKey=$('kakaoKey').value.trim();cfg.hrfcoKey=$('hrfcoKey').value.trim();cfg.rivSites=$('rivSites').value;
+  const unlock=lockUI($('saveCfg'),'저장 중…');
   if(cfg.api){try{const c=await remote.config();cfg.rows=c.rows;cfg.push=c.push||null;if(c.title)cfg.title=c.title;cfg.office=c.office||'';cfg.start=c.start||'';toast((cfg.office||'지사')+' 서버에 연결했습니다.')}catch(e){toast('서버 연결 실패: '+e.message)}}else toast('설정을 저장했습니다.');
-  LS.set('wp.cfg',cfg);loadWeek()});
+  unlock();LS.set('wp.cfg',cfg);loadWeek()});
 
 
 /* 최종 취합(농지은행관리부): 공지사항·기상예보 행을 서버가 자동으로 채움 */
@@ -714,9 +727,9 @@ $('fiSave').addEventListener('click',async()=>{const d=fiData();d.by='';d.at=Dat
   const now=new Date(),r0=rate(ftotal(d,'b'),ftotal(d,'a'));d.months=Object.assign({},d.months||{});d.weekRates=Object.assign({},d.weekRates||{});d.itemMonths=Object.assign({},d.itemMonths||{});
   if(r0!=null){d.weekRates[state.week]=Math.round(r0*10)/10;if(fyear()===now.getFullYear())d.months[now.getMonth()+1]=String(Math.round(r0*10)/10)}
   if(fyear()===now.getFullYear())F_TOP.forEach(it=>{const r=rate(fval(d,it,'b'),fval(d,it,'a'));if(r!=null)d.itemMonths[it.id]=Object.assign({},d.itemMonths[it.id]||{},{[now.getMonth()+1]:String(Math.round(r*10)/10)})});
-  const b=$('fiSave');b.disabled=true;LS.set('wp.myDept','farm');
-  try{state.farm=await farmStore.save(fyear(),d,'')||d;if(cfg.api)LS.set('wp.c.farm.'+fyear(),state.farm);toast('농지은행 실적과 금주 계획을 저장했습니다.');state.dirty=false;renderHead();renderFarmIn()}
-  catch(e){toast('저장 실패: '+e.message)}finally{b.disabled=false}});
+  LS.set('wp.myDept','farm');state.dirty=true;const n=state.edits,unlock=lockUI($('fiSave'),'저장 중…');
+  try{state.farm=await farmStore.save(fyear(),d,'')||d;if(cfg.api)LS.set('wp.c.farm.'+fyear(),state.farm);afterSave(n,'농지은행 실적과 금주 계획을 저장했습니다.')}
+  catch(e){toast('저장 실패: '+e.message)}finally{unlock()}});
 /* 설정 탭: 만든 사람(취합 담당 PIN 확인된 휴대폰)만. 맨 아래 버전 글자를 5번 누르면 PIN 확인 */
 {let n=0,t=0;$('ver').addEventListener('click',async()=>{const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n<5)return;n=0;
   if(isOwner())return toast('이미 관리자 권한이 있습니다.');
@@ -821,7 +834,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(lo
 /* 입력 중이면 작성 칸은 그대로 두고 나머지만 갱신 */
 function softRender(){const a=document.activeElement,typing=state.dirty||(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.closest('#v-write,#v-farm'));
   if(!typing)return render();renderHead();if(state.view==='write')autoBtn();if(state.view==='sum')renderSum()}
-document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#v-write,#v-farm'))state.dirty=true},true);
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#v-write,#v-farm')){state.dirty=true;state.edits++}},true);
 }
 
 
