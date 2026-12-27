@@ -447,7 +447,13 @@ function fmonths(d){const m={};for(let i=1;i<=12;i++){const v=num(d.months?.[i])
   const now=new Date();if(fyear()===now.getFullYear()&&m[now.getMonth()+1]==null){const r=rate(ftotal(d,'b'),ftotal(d,'a'));if(r!=null)m[now.getMonth()+1]=r}
   return m}
 const farmStore={
-  async load(y){if(cfg.api)return (await remote.call({action:'farmGet',year:y})).data||{};
+  /* 그 해 목표가 하나도 없으면 전년 목표를 기본값으로 채움(실적은 넘기지 않음, 담당자가 저장하면 그 값 사용). 시작 연도는 전년 자료가 없어 제외 */
+  async load(y){const d=await this.get(y),has=v=>F_ALL.some(i=>num(v?.[i.id]?.a)!=null);
+    if(has(d.vals)||y<=Number(START_WEEK.slice(0,4)))return d;
+    const p=await this.get(y-1).catch(()=>({}));if(!has(p.vals))return d;
+    const vals=Object.assign({},d.vals||{});F_ALL.forEach(i=>{const a=p.vals[i.id]?.a;if(num(a)!=null)vals[i.id]=Object.assign({},vals[i.id],{a})});
+    return Object.assign({},d,{vals})},
+  async get(y){if(cfg.api)return (await remote.call({action:'farmGet',year:y})).data||{};
     return LS.get('wp.farm.'+y,null)??(y===2026&&!LS.get('wp.farmSeeded',0)?(LS.set('wp.farmSeeded',1),LS.set('wp.farm.2026',FARM_SAMPLE),FARM_SAMPLE):{})},
   async save(y,d,pin){if(cfg.api)return (await remote.call({action:'farmSave',year:y,data:d,pin})).data;LS.set('wp.farm.'+y,d);return d}};
 async function loadFarm(){try{state.farm=await farmStore.load(fyear())||{};return true}catch(e){if(!cfg.api)state.farm={};else state.farm=LS.get('wp.c.farm.'+fyear(),{});return false}}
