@@ -179,7 +179,7 @@ footer.foot{text-align:center;font-size:12px;color:var(--mute);padding:18px 12px
   <section id="v-write">
     <label for="dept">작성 부서</label>
     <select id="dept"></select>
-    <div class="btns" id="pushBox" hidden><button class="btn" id="pushBtn">🔔 이 휴대폰으로 작성 알림 받기</button><span class="note" id="pushSt"></span><button class="link" id="pushRe" hidden>알림이 안 오면 다시 등록</button><button class="link" id="pushSee" hidden>이 휴대폰에서 알림 모양 보기</button></div>
+    <div class="btns" id="pushBox" hidden><button class="btn" id="pushBtn">🔔 이 휴대폰으로 작성 알림 받기</button><span class="note" id="pushSt"></span><button class="btn" id="kkCopy" hidden>📋 앱 주소 복사</button><button class="link" id="pushRe" hidden>알림이 안 오면 다시 등록</button><button class="link" id="pushSee" hidden>이 휴대폰에서 알림 모양 보기</button></div>
     <div id="normIn">
     <div class="lrow"><label for="plan">금주 계획</label><button class="link" id="loadPrev">지난주 내용 불러오기</button></div>
     <textarea id="plan" class="plan" placeholder="1. 사업명 : 주요 추진내용&#10;2. 사업명 : 주요 추진내용"></textarea>
@@ -797,9 +797,13 @@ $('rivFind').addEventListener('click',async()=>{const key=$('hrfcoKey').value.tr
   finally{b.disabled=false}});
 
 /* ---------- 앱 푸시 알림(Firebase) : 목 14시 작성 안내, 금 9시 미작성 독촉 ---------- */
+/* 카톡 안에서 연 화면은 알림을 지원하지 않음 → 다른 브라우저로 여는 방법과 주소 복사 안내 */
+const inKakao=()=>/KAKAOTALK/i.test(navigator.userAgent);
+const appLink=()=>typeof urlToKey==='function'&&cfg.api&&urlToKey(cfg.api)?location.origin+location.pathname+'?key='+encodeURIComponent(urlToKey(cfg.api)):location.href.split('#')[0];
 function pushUI(){const ok=!!(cfg.api&&cfg.push&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&window===top);
   $('pushBox').hidden=!(cfg.api&&cfg.push);if(!cfg.api||!cfg.push)return;
   const on=!!LS.get('wp.pushDept','')&&window.Notification&&Notification.permission==='granted';$('pushRe').hidden=$('pushSee').hidden=!(ok&&on);if(on){$('pushBtn').hidden=true;$('pushSt').textContent='';$('pushBox').hidden=!ok;return}
+  if(!ok&&inKakao()){$('pushBtn').hidden=true;$('kkCopy').hidden=false;$('pushSt').textContent='카톡 안에서는 알림을 받을 수 없습니다. 아래 버튼으로 주소를 복사해 '+(/iPhone|iPad/.test(navigator.userAgent)?'Safari 주소창에 붙여 넣고, 공유 → 홈 화면에 추가 후 그 앱에서 알림을 켜세요.':'크롬이나 삼성 인터넷 주소창에 붙여 넣어 여세요.');return}
   $('pushBtn').hidden=!ok||on;$('pushSt').textContent=!ok?(/iPhone|iPad/.test(navigator.userAgent)?'아이폰은 Safari 공유 → 홈 화면에 추가 후 그 앱에서 알림을 켜세요.':'이 브라우저는 알림을 지원하지 않습니다(크롬 권장).'):on?'🔔 알림 받는 중(목 14시 작성 안내, 금 9시 미작성 독촉)':''}
 /* 처음 등록·다시 등록. 다시 등록은 이 휴대폰의 옛 토큰을 버리고 새로 받음(서버의 옛 토큰은 다음 발송 때 자동 삭제) */
 async function pushOn(b,again){b.disabled=true;
@@ -819,6 +823,7 @@ async function pushSee(b){b.disabled=true;
     const a=await new Promise((r,x)=>{const c=new MessageChannel();c.port1.onmessage=e=>r(e.data);sw.postMessage({type:'showSample'},[c.port2]);setTimeout(()=>x(new Error('앱을 완전히 닫았다가 다시 열고 눌러 주세요.')),10000)});
     if(!a.ok)throw new Error(a.error);toast('이 휴대폰에만 알림을 띄웠습니다. 화면 위쪽을 확인해 주세요.')}
   catch(e){toast('알림을 띄우지 못했습니다: '+e.message)}finally{b.disabled=false}}
+$('kkCopy').addEventListener('click',async()=>toast(await copyText(appLink())?'주소를 복사했습니다. 다른 브라우저 주소창에 붙여 넣으세요.':'복사하지 못했습니다. 카톡 메뉴의 다른 브라우저로 열기를 이용해 주세요.'));
 $('pushSee').addEventListener('click',e=>pushSee(e.currentTarget));
 $('pushBtn').addEventListener('click',e=>pushOn(e.currentTarget,false));$('pushRe').addEventListener('click',e=>pushOn(e.currentTarget,true));
 /* ---------- 전국 지사판: 지사 키 연결 ---------- */
