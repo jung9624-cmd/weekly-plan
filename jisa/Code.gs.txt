@@ -113,6 +113,7 @@ const DOWK_ = ['', '월', '화', '수', '목', '금', '토', '일'];
 function deadlineText_(week) { const d = deadlineDate_(week); return Utilities.formatDate(d, TZ, 'M/d') + '(' + DOWK_[Number(Utilities.formatDate(d, TZ, 'u'))] + ') 11:00까지'; }
 /** 1시간마다: 이번 사이클(다음 주 월요일 대상)의 마감일 기준으로 할 일을 한 번씩만 실행 */
 function tick() {
+  try { const c = readCfg_(); if (c.apiKey && c.asos) normalTable_(c, Date.now() + 120000); } catch (e) { Logger.log('평년표: ' + e.message); } // 평년 30년치를 미리 받아 둠(다 받은 뒤에는 바로 끝남)
   const now = new Date(), today = ymd_(now), h = Number(Utilities.formatDate(now, TZ, 'H'));
   const wd = Number(Utilities.formatDate(now, TZ, 'u')), week = ymd_(new Date(now.getTime() + (8 - wd) * 864e5));
   if (week < startWeek_()) return;
@@ -241,7 +242,7 @@ function doPost(e) {
       } else if (q.kind === 'wx') {
         const cur = all.wx || {}, river = String(q.river || ''), days = weekWeather_(cfg, q.week);
         if (days.every(d => !d)) { const mon = Utilities.parseDate(q.week, TZ, 'yyyy-MM-dd'), f = n => Utilities.formatDate(new Date(mon.getTime() + n * DAY), TZ, 'M/d');
-          throw new Error(f(0) + '~' + f(4) + ' 예보는 아직 나오지 않았습니다. 기상청 예보는 약 10일 앞까지라 ' + f(-10) + '부터 일부, ' + f(-6) + '부터 주 전체를 채울 수 있습니다'); }
+          throw new Error(f(0) + '~' + f(4) + ' 예보는 아직 나오지 않았습니다. 기상청 예보는 약 10일 앞까지라 ' + f(-10) + ' 저녁부터 일부, ' + f(-6) + ' 저녁부터 주 전체를 채울 수 있습니다'); }
         const old = cur.days || [];
         writeRow_(q.week, 'wx', { plan: /^\[하천 수심\]/.test(river) ? river.slice(0, 2000) : (cur.plan || ''), days: days.map((d, i) => d || (old[i] !== '예보 없음' ? old[i] || '' : '')), by: '자동입력' });
       } else throw new Error('알 수 없는 항목');
@@ -312,21 +313,55 @@ const n1_ = x => (Math.round(x * 10) / 10).toLocaleString('ko-KR', { minimumFrac
 const key_ = k => k.indexOf('%') >= 0 ? k : encodeURIComponent(k); // Encoding/Decoding 키 모두 허용
 
 function fetch_(url) {
-  for (let i = 0; i < 3; i++) {
-    const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
-    if (r.getResponseCode() === 200) return r.getContentText('UTF-8');
-    Utilities.sleep(800);
+  let why = '';
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, timeoutSeconds: 20 });
+      if (r.getResponseCode() === 200) return r.getContentText('UTF-8');
+      why = ' ' + r.getResponseCode();
+    } catch (e) { why = ' 응답 지연'; }   // 주소(인증키 포함)가 오류 문구에 나오지 않게 함
+    Utilities.sleep(500);
   }
-  throw new Error('공공데이터 API 응답 오류: ' + url.split('?')[0]);
+  throw new Error('공공데이터 API 응답 오류' + why + ': ' + url.split('?')[0]);
+}
+/** 여러 주소를 6개씩 한꺼번에 받아 parse로 해석. 실패분은 한 번 더 시도하고 until(ms) 이후에는 새로 요청하지 않음.
+    결과: [{ ok, v, err }] (요청 순서 그대로) */
+function fetchMany_(urls, parse, until) {
+  const out = urls.map(() => ({ ok: false, err: '응답 지연' }));
+  const run = idx => {
+    if (!idx.length || Date.now() > until) return;
+    let rs;
+    try { rs = UrlFetchApp.fetchAll(idx.map(i => ({ url: urls[i], muteHttpExceptions: true, timeoutSeconds: 20 }))); }
+    catch (e) { // 하나라도 시간 초과면 묶음 전체가 실패하므로 반으로 나눠 다시 받음
+      if (idx.length > 1) { const h = idx.length >> 1; run(idx.slice(0, h)); run(idx.slice(h)); }
+      return;
+    }
+    rs.forEach((r, k) => {
+      const o = out[idx[k]];
+      if (r.getResponseCode() !== 200) { o.err = '응답 오류 ' + r.getResponseCode(); return; }
+      try { o.v = parse(r.getContentText('UTF-8')); o.ok = true; } catch (e) { o.err = e.message; }
+    });
+  };
+  for (let pass = 0; pass < 2; pass++) {
+    const todo = out.map((o, i) => o.ok ? -1 : i).filter(i => i >= 0);
+    if (!todo.length || Date.now() > until) break;
+    if (pass) Utilities.sleep(800);
+    for (let i = 0; i < todo.length; i += 6) run(todo.slice(i, i + 6));
+  }
+  return out;
 }
 
 let ASOS_NM_ = '';
-/** ASOS 일강수량: {yyyyMMdd: mm} (기상청 일자료는 전일(D-1)까지 제공) */
-function asosDaily_(cfg, s, e) {
-  const url = 'https://apis.data.go.kr/1360000/AsosDalyInfoService/getWthrDataList?serviceKey=' + key_(cfg.apiKey) +
+/** ASOS 일강수량 조회 주소(기상청 일자료는 전일(D-1)까지 제공) */
+function asosUrl_(cfg, s, e) {
+  return 'https://apis.data.go.kr/1360000/AsosDalyInfoService/getWthrDataList?serviceKey=' + key_(cfg.apiKey) +
     '&pageNo=1&numOfRows=400&dataType=JSON&dataCd=ASOS&dateCd=DAY&startDt=' + s + '&endDt=' + e + '&stnIds=' + cfg.asos;
-  const j = JSON.parse(fetch_(url));
+}
+/** 응답 → {yyyyMMdd: mm}. 자료 없음(03)은 빈 값 */
+function asosParse_(t) {
+  let j; try { j = JSON.parse(t); } catch (e) { throw new Error('기상청 API 응답 형식 오류'); }
   const h = j.response && j.response.header;
+  if (h && h.resultCode === '03') return {};
   if (!h || h.resultCode !== '00') throw new Error('기상청 API: ' + (h ? h.resultMsg : '응답 형식 오류'));
   let items = (j.response.body.items || {}).item || [];
   if (!Array.isArray(items)) items = [items];
@@ -334,40 +369,46 @@ function asosDaily_(cfg, s, e) {
   items.forEach(it => { out[String(it.tm).replace(/-/g, '')] = Number(it.sumRn) || 0; if (it.stnNm) ASOS_NM_ = it.stnNm; });
   return out;
 }
-/** 1/1~기준일 누계, 해당 월 1일~기준일 누계 */
-function rainSums_(cfg, y, mmdd) {
-  const d = asosDaily_(cfg, y + '0101', y + mmdd), mm = mmdd.slice(0, 2);
-  let yr = 0, mo = 0;
+/** 받은 일자료 → 누계(yr: 1/1부터, mo: 해당 월 1일부터) */
+function rainSums_(d, mmdd) {
+  const mm = mmdd.slice(0, 2); let yr = 0, mo = 0;
   Object.keys(d).forEach(k => { yr += d[k]; if (k.slice(4, 6) === mm) mo += d[k]; });
   return { yr, mo };
 }
-/** 평년(1991~2020) 같은 기간 누계 평균. 한 번 계산하면 저장해 재사용 */
-function rainNormal_(cfg, mmdd) {
-  const pk = 'normal_' + cfg.asos + '_' + mmdd, props = PropertiesService.getScriptProperties();
-  const hit = props.getProperty(pk);
-  if (hit) return JSON.parse(hit);
-  let yr = 0, mo = 0, n = 0;
-  for (let y = 1991; y <= 2020; y++) {
-    if (mmdd === '0229' && y % 4) continue;
-    try { const r = rainSums_(cfg, y, mmdd); yr += r.yr; mo += r.mo; n++; } catch (e) { /* 결측 연도 제외 */ }
+/** 월일(MMdd) → 0~365 (윤년 기준 날짜 순번) */
+const dayNo_ = mmdd => Math.round((Date.UTC(2000, Number(mmdd.slice(0, 2)) - 1, Number(mmdd.slice(2))) - Date.UTC(2000, 0, 1)) / DAY);
+/** 평년(1991~2020) 날짜별 강수량 합계표. 30년치를 처음 한 번만 받아 저장하고 이후 모든 날짜에 재사용.
+    받은 해까지 바로 저장하므로 중간에 끊겨도 다음 실행 때 나머지부터 이어 받음. 표: { y: 받은 해, n: 자료 있는 해 수, s: 날짜별 합(0.1㎜) } */
+function normalTable_(cfg, until) {
+  const pk = 'normalT_' + cfg.asos, props = PropertiesService.getScriptProperties(), read = () => JSON.parse(props.getProperty(pk) || 'null') || { y: [], n: 0, s: new Array(366).fill(0) };
+  let T = read();
+  const left = [];
+  for (let y = 1991; y <= 2020; y++) if (T.y.indexOf(y) < 0) left.push(y);
+  for (let i = 0; i < left.length && Date.now() < until; i += 6) {
+    const ys = left.slice(i, i + 6);
+    const rs = fetchMany_(ys.map(y => asosUrl_(cfg, y + '0101', y + '1231')), asosParse_, until);
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try { // 다른 실행이 먼저 저장한 해는 겹쳐 더하지 않음
+      T = read();
+      rs.forEach((r, k) => {
+        if (!r.ok || T.y.indexOf(ys[k]) >= 0) return;
+        const ds = Object.keys(r.v);
+        T.y.push(ys[k]); if (ds.length) T.n++;
+        ds.forEach(d => { T.s[dayNo_(d.slice(4))] += Math.round(r.v[d] * 10); });
+      });
+      props.setProperty(pk, JSON.stringify(T));
+    } finally { lock.releaseLock(); }
   }
-  if (!n) throw new Error('평년값 계산 실패');
-  const v = { yr: yr / n, mo: mo / n };
-  props.setProperty(pk, JSON.stringify(v));
-  return v;
+  return T;
+}
+/** 평년 같은 기간 누계 평균. 30년치를 다 받기 전에는 null */
+function rainNormal_(T, mmdd) {
+  if (T.y.length < 30 || !T.n) return null;
+  const end = dayNo_(mmdd), first = dayNo_(mmdd.slice(0, 2) + '01'); let yr = 0, mo = 0;
+  for (let i = 0; i <= end; i++) { yr += T.s[i]; if (i >= first) mo += T.s[i]; }
+  return { yr: yr / 10 / T.n, mo: mo / 10 / T.n };
 }
 
-/** 저수지 저수율: 기준일(없으면 최대 3일 전까지)의 rate */
-function resRate_(cfg, code, day) {
-  for (let back = 0; back < 4; back++) {
-    const d = fmtD_(new Date(day.getTime() - back * DAY));
-    const url = 'https://apis.data.go.kr/B552149/reserviorWaterLevel/reservoirlevel/?serviceKey=' + key_(cfg.apiKey) +
-      '&pageNo=1&numOfRows=10&fac_code=' + code + '&date_s=' + d + '&date_e=' + d;
-    const items = xmlItems_(fetch_(url));
-    if (items.length && items[0].rate !== '') return Number(items[0].rate);
-  }
-  return null;
-}
 function xmlItems_(xml) {
   const root = XmlService.parse(xml).getRootElement();
   const code = findText_(root, 'returnReasonCode') || findText_(root, 'resultCode');
@@ -392,28 +433,40 @@ function counties_() {
   const sh = SpreadsheetApp.getActive().getSheetByName(SH_RES), c = sh.getRange('F1');
   return String(c.getValue()).split(/[,\s]+/).filter(Boolean);
 }
-/** 시군 단위로 그날의 전체 저수지 목록 조회(시설코드 6번째 자리 1 = 저수지만) */
-function countyList_(cfg, county, d) {
-  const out = [];
-  for (let page = 1; page <= 10; page++) {
-    const url = 'https://apis.data.go.kr/B552149/reserviorWaterLevel/reservoirlevel/?serviceKey=' + key_(cfg.apiKey) +
-      '&pageNo=' + page + '&numOfRows=1000&county=' + encodeURIComponent(county) + '&date_s=' + d + '&date_e=' + d;
-    const items = xmlItems_(fetch_(url));
-    out.push.apply(out, items);
-    if (items.length < 1000) break;
-  }
-  return out.filter(it => String(it.fac_code).charAt(5) !== '9');
+/** 시군 단위 그날의 저수지 목록 조회 주소 */
+function countyUrl_(cfg, county, d, page) {
+  return 'https://apis.data.go.kr/B552149/reserviorWaterLevel/reservoirlevel/?serviceKey=' + key_(cfg.apiKey) +
+    '&pageNo=' + (page || 1) + '&numOfRows=1000&county=' + encodeURIComponent(county) + '&date_s=' + d + '&date_e=' + d;
 }
-/** 관할 시군 전체 저수지 {fac_code: {name, rate}} (자료 없는 날은 최대 3일 전) */
-function allRates_(cfg, day) {
-  for (let back = 0; back < 4; back++) {
-    const d = fmtD_(new Date(day.getTime() - back * DAY)), map = {};
-    counties_().forEach(c => countyList_(cfg, c, d).forEach(it => {
+/** 관할 시군 전체 저수지 {fac_code: {name, rate, county}} : 시군별 조회 결과(1페이지)를 합침. 하나라도 실패하면 오류(일부만으로 평균 내지 않음) */
+function mergeRates_(cfg, cs, d, rs) {
+  const map = {};
+  rs.forEach((r, i) => {
+    if (!r.ok) throw new Error('저수지 조회 실패(' + cs[i] + '): ' + r.err);
+    let items = r.v;
+    for (let page = 2, last = items; last.length >= 1000 && page <= 10; page++) { last = xmlItems_(fetch_(countyUrl_(cfg, cs[i], d, page))); items = items.concat(last); }
+    items.filter(it => String(it.fac_code).charAt(5) !== '9').forEach(it => { // 시설코드 6번째 자리 9 = 담수호 제외
       if (it.rate !== '' && !isNaN(Number(it.rate))) map[it.fac_code] = { name: it.fac_name, rate: Number(it.rate), county: it.county };
-    }));
+    });
+  });
+  return map;
+}
+/** 기준일 자료가 비어 있을 때 1~3일 전 자료를 한꺼번에 받아 가장 가까운 날 것을 사용 */
+function olderRates_(cfg, cs, day, until) {
+  const ds = [1, 2, 3].map(b => fmtD_(new Date(day.getTime() - b * DAY))), urls = [];
+  ds.forEach(d => cs.forEach(c => urls.push(countyUrl_(cfg, c, d))));
+  const rs = fetchMany_(urls, xmlItems_, until);
+  for (let i = 0; i < ds.length; i++) {
+    const map = mergeRates_(cfg, cs, ds[i], rs.slice(i * cs.length, (i + 1) * cs.length));
     if (Object.keys(map).length) return map;
   }
   return {};
+}
+/** 관할 시군 전체 저수지(자료 없는 날은 최대 3일 전) */
+function allRates_(cfg, day) {
+  const cs = counties_(), d = fmtD_(day), until = Date.now() + 90000;
+  const map = mergeRates_(cfg, cs, d, fetchMany_(cs.map(c => countyUrl_(cfg, c, d)), xmlItems_, until));
+  return Object.keys(map).length ? map : olderRates_(cfg, cs, day, until);
 }
 
 /** 시설코드 찾기: F1 시군 목록을 조회해 이름이 같은 저수지의 코드를 채우고, 전체 목록을 H열에 기록 */
@@ -441,23 +494,32 @@ function buildNotice_(cfg) {
   const base = new Date(Date.now() - DAY);                // 기준일 = 어제(기상청 D-1 제공)
   const y = Number(fmtD_(base, 'yyyy')), mmdd = fmtD_(base, 'MMdd'), mon = Number(mmdd.slice(0, 2));
   const tag = '(~' + mon + '/' + Number(mmdd.slice(2)) + ')';
-  const lines = [];
+  const lines = [], t0 = Date.now(), prevDay = new Date(base.getTime() - 7 * DAY);
+  // 올해·전년 강우와 저수율(기준일·전주)을 한꺼번에 받음
+  const cs = counties_(), dNow = fmtD_(base), dPrev = fmtD_(prevDay);
+  const urls = [asosUrl_(cfg, y + '0101', y + mmdd), asosUrl_(cfg, (y - 1) + '0101', (y - 1) + (mmdd === '0229' ? '0228' : mmdd))]
+    .concat(cs.map(c => countyUrl_(cfg, c, dNow)), cs.map(c => countyUrl_(cfg, c, dPrev)));
+  const got = fetchMany_(urls, t => /^\s*\{/.test(t) ? { rain: asosParse_(t) } : { items: xmlItems_(t) }, t0 + 80000);
   try {
-    const now = rainSums_(cfg, y, mmdd);
-    const last = rainSums_(cfg, y - 1, mmdd === '0229' ? '0228' : mmdd);
-    const nor = rainNormal_(cfg, mmdd);
+    const sumOf = k => { const r = got[k]; if (!r.ok) throw new Error(r.err); if (!r.v.rain || !Object.keys(r.v.rain).length) throw new Error('기상청 자료 없음'); return rainSums_(r.v.rain, mmdd); };
+    const now = sumOf(0), last = sumOf(1);
     lines.push('- 강우량' + tag.replace(')', ', 기상청 ' + (ASOS_NM_ || cfg.asos) + ')') + ' : 년' + n1_(now.yr) + '㎜, 금월(' + mon + '월) ' + n1_(now.mo) + '㎜');
     lines.push(' ※전년' + tag + ' : 년' + n1_(last.yr) + '㎜, 월' + n1_(last.mo) + '㎜');
-    lines.push(' ※평년' + tag + ' : 년' + n1_(nor.yr) + '㎜, 월' + n1_(nor.mo) + '㎜');
+    const T = normalTable_(cfg, t0 + 130000), nor = rainNormal_(T, mmdd);
+    lines.push(' ※평년' + tag + ' : ' + (nor ? '년' + n1_(nor.yr) + '㎜, 월' + n1_(nor.mo) + '㎜' : '집계 중(' + T.y.length + '/30년, 잠시 뒤 다시 누르세요)'));
   } catch (e) { lines.push('- 강우량 : 자동조회 실패(' + e.message + ')'); }
 
   const sh = SpreadsheetApp.getActive().getSheetByName(SH_RES);
   const res = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 3).getValues().filter(r => r[0]);
   if (res.length) {
-    const prevDay = new Date(base.getTime() - 7 * DAY);
     // 시군 단위 조회 결과(전체 저수지)에서 개별 저수지 값을 꺼냄: 코드 우선, 없으면 이름으로
-    let nowMap = {}, prevMap = {};
-    try { nowMap = allRates_(cfg, base); prevMap = allRates_(cfg, prevDay); } catch (e) { /* '-' 표시 */ }
+    const mapOf = (off, d, day) => { // 실패하면 '-' 표시
+      try {
+        const m = mergeRates_(cfg, cs, d, got.slice(off, off + cs.length).map(r => r.ok ? { ok: !!r.v.items, v: r.v.items, err: '응답 형식 오류' } : r));
+        return Object.keys(m).length ? m : olderRates_(cfg, cs, day, t0 + 150000);
+      } catch (e) { Logger.log(e.message); return {}; }
+    };
+    const nowMap = mapOf(2, dNow, base), prevMap = mapOf(2 + cs.length, dPrev, prevDay);
     const pick = (m, code, name) => {
       if (m[code]) return m[code].rate;
       const k = Object.keys(m).filter(c => String(m[c].name).replace(/저수지$/, '') === name.replace(/저수지$/, ''));
@@ -467,6 +529,7 @@ function buildNotice_(cfg) {
       now: pick(nowMap, String(r[1]), String(r[0])), prev: pick(prevMap, String(r[1]), String(r[0])) }));
     const mean = m => { const v = Object.keys(m).map(k => m[k].rate); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
     const a = mean(nowMap), p = mean(prevMap);
+    if (a === null && /자동조회 실패/.test(lines[0])) throw new Error('기상청·농어촌공사 자료 서버가 응답하지 않습니다. 잠시 뒤 다시 누르세요(기존 내용은 그대로 둠)');
     lines.push('- 저수율' + tag + ' : ' + (a === null ? '-' : n1_(a) + '%') + '(전주' + (p === null ? '-' : n1_(p) + '%') + '),');
     const shown = list.filter(x => x.show).map(x => x.name + (x.now === null ? '-' : n1_(x.now)) + '(' + (x.prev === null ? '-' : n1_(x.prev)) + ')');
     for (let i = 0; i < shown.length; i += 3) lines.push(shown.slice(i, i + 3).join(', ') + (i + 3 < shown.length ? ',' : ''));
@@ -639,6 +702,7 @@ function kmaJson_(url) {
   const t = fetch_(url); let j;
   try { j = JSON.parse(t); } catch (e) { throw new Error('기상청 응답 오류(활용신청 확인): ' + String(t).slice(0, 80)); }
   const h = j.response && j.response.header;
+  if (h && h.resultCode === '03') throw new Error('기상청에 아직 발표된 자료가 없습니다(03). 잠시 뒤 다시 누르세요');
   if (h && h.resultCode !== '00') throw new Error('기상청 ' + h.resultCode + ' ' + h.resultMsg);
   const it = j.response.body.items.item; return Array.isArray(it) ? it : [it];
 }
@@ -694,19 +758,25 @@ function wxLatLon_(cfg) {
   props.setProperty(pk, JSON.stringify(out));
   return out;
 }
-/** 중기예보: {yyyyMMdd: {tmax,tmin,pop,wf}} (4~10일 후) */
+/** 중기예보: {yyyyMMdd: {tmax,tmin,pop,wf}} (10일 후까지)
+    2026-11-26 이후 하루 1회(18시)만 발표(공공데이터포털 안내). 최신 발표가 아직 없으면 그 전 발표분 사용, 기온만 없으면 날씨만 채움 */
 function midFcst_(cfg) {
-  const now = new Date(Date.now() - 20 * 60000), hh = Number(fmtD_(now, 'HH'));
-  const base = hh >= 18 ? fmtD_(now) + '1800' : hh >= 6 ? fmtD_(now) + '0600' : fmtD_(new Date(now.getTime() - DAY)) + '1800';
-  const q = '&numOfRows=10&pageNo=1&dataType=JSON&tmFc=' + base;
-  if (!cfg.midLand && !cfg.midTa) return {};
-  const land = !cfg.midLand ? {} : kmaJson_('https://apis.data.go.kr/1360000/MidFcstInfoService/getMidLandFcst?serviceKey=' + key_(cfg.apiKey) + q + '&regId=' + cfg.midLand)[0] || {};
-  const ta = !cfg.midTa ? {} : kmaJson_('https://apis.data.go.kr/1360000/MidFcstInfoService/getMidTa?serviceKey=' + key_(cfg.apiKey) + q + '&regId=' + cfg.midTa)[0] || {};
+  if (!cfg.midLand) return {};
+  const now = new Date(Date.now() - 20 * 60000), d0 = Number(fmtD_(now, 'HH')) >= 18 ? 0 : 1;
+  let land = null, ta = {}, base = '', err = null;
+  for (let b = d0; b <= d0 + 1 && !land; b++) {
+    base = fmtD_(new Date(now.getTime() - b * DAY)) + '1800';
+    const get = (op, reg) => kmaJson_('https://apis.data.go.kr/1360000/MidFcstInfoService/' + op + '?serviceKey=' + key_(cfg.apiKey) +
+      '&numOfRows=10&pageNo=1&dataType=JSON&tmFc=' + base + '&regId=' + reg)[0] || {};
+    try { land = get('getMidLandFcst', cfg.midLand); } catch (e) { err = err || e; continue; }
+    try { ta = cfg.midTa ? get('getMidTa', cfg.midTa) : {}; } catch (e) { Logger.log('중기기온: ' + e.message); }
+  }
+  if (!land) throw err;
   const b0 = new Date(Utilities.parseDate(base.slice(0, 8), TZ, 'yyyyMMdd').getTime() + 12 * 3600000), out = {};
   for (let n = 3; n <= 10; n++) {
     const am = land['wf' + n + 'Am'], pm = land['wf' + n + 'Pm'], one = land['wf' + n];
     const wfs = [am, pm, one].filter(x => x != null && x !== '');
-    if (!wfs.length && ta['taMax' + n] == null) continue;
+    if (!wfs.length) continue; // 날씨가 없는 날은 빈칸
     const wf = wfs.map(wfKey_).sort((a, b) => WX_RANK_[b] - WX_RANK_[a])[0] || '맑음';
     const pop = Math.max(Number(land['rnSt' + n + 'Am']) || 0, Number(land['rnSt' + n + 'Pm']) || 0, Number(land['rnSt' + n]) || 0);
     out[fmtD_(new Date(b0.getTime() + n * DAY))] = { wf: wf, tmax: ta['taMax' + n], tmin: ta['taMin' + n], pop: pop, mid: true };
