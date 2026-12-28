@@ -796,7 +796,7 @@ $('rivFind').addEventListener('click',async()=>{const key=$('hrfcoKey').value.tr
   catch(e){o.textContent='연결 실패: '+e.message+(e.message.includes('fetch')||e instanceof TypeError?'\n(브라우저 보안(CORS) 또는 망 차단일 수 있습니다. 이 화면을 캡처해 보내 주세요.)':'')}
   finally{b.disabled=false}});
 
-/* ---------- 앱 푸시 알림(Firebase) : 목 14시 작성 안내, 금 9시 미작성 독촉 ---------- */
+/* ---------- 앱 푸시 알림(Firebase) : 마감 전 평일 14시 작성 안내·16시 미작성 독촉, 마감일 9시 미작성 독촉 ---------- */
 /* 카톡 안에서 연 화면은 알림을 지원하지 않음 → 다른 브라우저로 여는 방법과 주소 복사 안내 */
 const inKakao=()=>/KAKAOTALK/i.test(navigator.userAgent);
 const appLink=()=>typeof urlToKey==='function'&&cfg.api&&urlToKey(cfg.api)?location.origin+location.pathname+'?key='+encodeURIComponent(urlToKey(cfg.api)):location.href.split('#')[0];
@@ -804,7 +804,7 @@ function pushUI(){const ok=!!(cfg.api&&cfg.push&&'serviceWorker' in navigator&&'
   $('pushBox').hidden=!(cfg.api&&cfg.push);if(!cfg.api||!cfg.push)return;
   const on=!!LS.get('wp.pushDept','')&&window.Notification&&Notification.permission==='granted';$('pushRe').hidden=$('pushSee').hidden=!(ok&&on);if(on){$('pushBtn').hidden=true;$('pushSt').textContent='';$('pushBox').hidden=!ok;return}
   if(!ok&&inKakao()){$('pushBtn').hidden=true;$('kkCopy').hidden=false;$('pushSt').textContent='카톡 안에서는 알림을 받을 수 없습니다. 아래 버튼으로 주소를 복사해 '+(/iPhone|iPad/.test(navigator.userAgent)?'Safari 주소창에 붙여 넣고, 공유 → 홈 화면에 추가 후 그 앱에서 알림을 켜세요.':'크롬이나 삼성 인터넷 주소창에 붙여 넣어 여세요.');return}
-  $('pushBtn').hidden=!ok||on;$('pushSt').textContent=!ok?(/iPhone|iPad/.test(navigator.userAgent)?'아이폰은 Safari 공유 → 홈 화면에 추가 후 그 앱에서 알림을 켜세요.':'이 브라우저는 알림을 지원하지 않습니다(크롬 권장).'):on?'🔔 알림 받는 중(목 14시 작성 안내, 금 9시 미작성 독촉)':''}
+  $('pushBtn').hidden=!ok||on;$('pushSt').textContent=!ok?(/iPhone|iPad/.test(navigator.userAgent)?'아이폰은 Safari 공유 → 홈 화면에 추가 후 그 앱에서 알림을 켜세요.':'이 브라우저는 알림을 지원하지 않습니다(크롬 권장).'):on?'🔔 알림 받는 중(마감 전 근무일 14시 작성 안내, 마감일 9시 미작성 독촉)':''}
 /* 처음 등록·다시 등록. 다시 등록은 이 휴대폰의 옛 토큰을 버리고 새로 받음(서버의 옛 토큰은 다음 발송 때 자동 삭제) */
 async function pushOn(b,again){b.disabled=true;
   try{if(await Notification.requestPermission()!=='granted')throw new Error('알림 권한이 거부되었습니다. 브라우저 설정에서 허용해 주세요.');
@@ -813,7 +813,7 @@ async function pushOn(b,again){b.disabled=true;
     const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
     if(again)try{await firebase.messaging().getToken({vapidKey:cfg.push.vapid,serviceWorkerRegistration:reg});await firebase.messaging().deleteToken()}catch(e){}
     const token=await firebase.messaging().getToken({vapidKey:cfg.push.vapid,serviceWorkerRegistration:reg});if(!token)throw new Error('알림 토큰을 받지 못했습니다.');
-    await remote.call({action:'pushReg',token,dept:$('dept').value});LS.set('wp.pushDept',$('dept').value);toast(again?'알림을 다시 등록했습니다.':'알림을 켰습니다. 목요일 14시에 작성 안내가 옵니다.')}
+    await remote.call({action:'pushReg',token,dept:$('dept').value});LS.set('wp.pushDept',$('dept').value);toast(again?'알림을 다시 등록했습니다.':'알림을 켰습니다. 마감 전 근무일 14시에 작성 안내가 옵니다.')}
   catch(e){toast('알림 설정 실패: '+e.message)}finally{b.disabled=false;pushUI()}}
 // 알림 모양 보기: 서버로 보내지 않고 이 기기에서만 표시(다른 직원에게 가지 않음)
 async function pushSee(b){b.disabled=true;
